@@ -2,3 +2,8 @@
 .pixi/*
 !.pixi/config.toml
 data/*
+!data/.gitkeep
+raw_data/*
+!raw_data/.gitkeep
+
+.ipynb_checkpoints/*
