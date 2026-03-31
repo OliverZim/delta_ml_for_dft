@@ -10,3 +10,6 @@ raw_data/*
 
 # Jupyter notebook checkpoints
 .ipynb_checkpoints/*
+
+# personal notes and todo list
+notes/*
