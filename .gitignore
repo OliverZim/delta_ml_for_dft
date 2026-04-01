@@ -1,0 +1,15 @@
+# pixi environments
+.pixi/*
+!.pixi/config.toml
+
+# data directories
+data/*
+!data/.gitkeep
+raw_data/*
+!raw_data/.gitkeep
+
+# Jupyter notebook checkpoints
+.ipynb_checkpoints/*
+
+# personal notes and todo list
+notes/*
