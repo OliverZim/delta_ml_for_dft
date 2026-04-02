@@ -3,7 +3,7 @@
 !.pixi/config.toml
 
 # data directories
-data/*
+/data
 !data/.gitkeep
 raw_data/*
 !raw_data/.gitkeep
