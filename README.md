@@ -22,24 +22,13 @@ From there on all python scripts can be run using `uv run` followed by the scrip
 If you need to add any new dependencies, this can be done using `uv add <package-name>`. Please use this **instead of** `pip install <package-name>` to ensure that the environment is properly updated.
 
 ## Dataset Setup
-The raw datasets can be found here [https://doi.org/10.11583/DTU.c.6185986](https://doi.org/10.11583/DTU.c.6185986) at the bottom of the page. If you want to reproduce the experiments from the raw data, you can download all the relevant files with the following commands. **Note that these files contain additional logs and are therefore way larger then the cleaned datasets**.
+The raw datasets can be found here [https://doi.org/10.11583/DTU.c.6185986](https://doi.org/10.11583/DTU.c.6185986) at the bottom of the page. If you want to reproduce the experiments from the raw data, you can download all the relevant files there. **Note that these files contain additional logs and are therefore way larger then the cleaned datasets**.
 
+After you downloaded all the data and moved the files to `raw_data/` run the pre-processing script
 ```bash
-curl -OL https://data.dtu.dk/ndownloader/files/42494559 --output-dir raw_data
-curl -OL https://data.dtu.dk/ndownloader/files/37337677 --output-dir raw_data
-curl -OL https://data.dtu.dk/ndownloader/files/42444129 --output-dir raw_data
-curl -OL https://data.dtu.dk/ndownloader/files/42441345 --output-dir raw_data
-curl -OL https://data.dtu.dk/ndownloader/files/42443925 --output-dir raw_data
-curl -OL https://data.dtu.dk/ndownloader/files/42444300 --output-dir raw_data
-curl -OL https://data.dtu.dk/ndownloader/files/36907921 --output-dir raw_data
-curl -OL https://data.dtu.dk/ndownloader/files/35143624 --output-dir raw_data
+uv run python scripts/process_raw_data.py
 ```
-
-After all the data has been downloaded, execute
-```bash
-uv run python scripts/process_data.py
-```
-to create the cleaned and pre-processed datasets in the `data/` directory.
+to reproduce the first data processing step in the `data/` directory.
 
 The cleaned datasets are also provided here **#TODO: add link** and can be downloaded directly into the `data/` directory using the following command:
 

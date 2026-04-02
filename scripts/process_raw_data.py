@@ -21,12 +21,16 @@ if __name__ == "__main__":
     # unzip all the data from the raw_data directory
     print("=" * 50)
     print("Unzipping the datasets...")
+    unzip_csvs(f"{RAW_DATA_DIR}/SZ.zip", f"{RAW_DATA_DIR}")
+    unzip_csvs(f"{RAW_DATA_DIR}/DZP.zip", f"{RAW_DATA_DIR}")
     unzip_csvs(f"{RAW_DATA_DIR}/TZP.zip", f"{RAW_DATA_DIR}")
     unzip_csvs(f"{RAW_DATA_DIR}/XTB.zip", f"{RAW_DATA_DIR}")
     with zipfile.ZipFile(f"{RAW_DATA_DIR}/xyzfiles.zip", "r") as z:
         z.extractall(path=f"{PROCESSED_DATA_DIR}")
 
     # load the relevant data
+    df_sz = pl.read_csv(f"{RAW_DATA_DIR}/SZ/molecules/molecules.csv")
+    df_dzp = pl.read_csv(f"{RAW_DATA_DIR}/DZP/molecules/molecules.csv")
     df_tzp = pl.read_csv(f"{RAW_DATA_DIR}/TZP/molecules/molecules.csv")
     df_xtb = pl.read_csv(f"{RAW_DATA_DIR}/XTB/molecules/molecules.csv")
     df_tzp_with_bond = pl.read_csv(f"{RAW_DATA_DIR}/molecules_bonds_tzp_energies.csv")
@@ -80,6 +84,20 @@ if __name__ == "__main__":
     print("=" * 50)
     print(f"Removing {len(error_ids)} erroneous rows from the datasets...")
 
+    shape_before = df_sz.shape
+    df_sz = df_sz.filter(~pl.col("index").is_in(error_ids))
+    shape_after = df_sz.shape
+    print(
+        f"TZP Data: before removal: df_sz shape: {shape_before}, after removal: df_sz shape: {shape_after}, removed {shape_before[0] - shape_after[0]} rows."
+    )
+
+    shape_before = df_dzp.shape
+    df_dzp = df_dzp.filter(~pl.col("index").is_in(error_ids))
+    shape_after = df_dzp.shape
+    print(
+        f"TZP Data: before removal: df_dzp shape: {shape_before}, after removal: df_dzp shape: {shape_after}, removed {shape_before[0] - shape_after[0]} rows."
+    )
+
     shape_before = df_tzp.shape
     df_tzp = df_tzp.filter(~pl.col("index").is_in(error_ids))
     shape_after = df_tzp.shape
@@ -107,6 +125,8 @@ if __name__ == "__main__":
     print("=" * 50)
     os.makedirs("data/", exist_ok=True)
     df_meta.write_parquet("data/meta.parquet")
+    df_sz.write_parquet("data/sz.parquet")
+    df_dzp.write_parquet("data/dzp.parquet")
     df_tzp.write_parquet("data/tzp.parquet")
     df_xtb.write_parquet("data/xtb.parquet")
     print("Data processing complete. Cleaned datasets saved to the 'data/' directory.")
