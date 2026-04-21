@@ -22,7 +22,7 @@ From there on all python scripts can be run using `uv run` followed by the scrip
 If you need to add any new dependencies, this can be done using `uv add <package-name>`. Please use this **instead of** `pip install <package-name>` to ensure that the environment is properly updated.
 
 ## Dataset Setup
-The raw datasets can be found here [https://doi.org/10.11583/DTU.c.6185986](https://doi.org/10.11583/DTU.c.6185986) at the bottom of the page. If you want to reproduce the experiments from the raw data, you can download all the relevant files there. **Note that these files contain additional logs and are therefore way larger then the cleaned datasets**.
+The raw datasets can be found here [https://doi.org/10.11583/DTU.c.6185986](https://doi.org/10.11583/DTU.c.6185986) at the bottom of the page. If you want to reproduce the experiments from the raw data, you can download all the relevant files there. These include the csv for atomization data and the zipped directory containing the `.xyz` files for the molecules.
 
 After you downloaded all the data and moved the files to `raw_data/` run the pre-processing script
 ```bash
