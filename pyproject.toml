@@ -6,10 +6,32 @@ readme = "README.md"
 requires-python = ">=3.13"
 dependencies = [
     "ase>=3.28.0",
+    "deepchem>=2.8.0",
+    "dscribe>=2.1.2",
     "ipywidgets>=8.1.8",
     "nglview>=4.0.1",
     "pandas>=3.0.2",
     "polars>=1.39.3",
+    "pydantic-settings>=2.14.0",
     "rdkit>=2025.9.6",
+    "rich>=15.0.0",
     "scikit-learn>=1.8.0",
+    "scipy>=1.17.1",
 ]
+
+[build-system]
+requires = ["setuptools>=42"]
+build-backend = "setuptools.build_meta"
+
+[tool.ruff]
+line-length = 88
+
+[tool.ruff.lint]
+ignore = ["E402"]
+extend-select = ["I", "ANN001", "ANN002", "ANN003", "ANN201", "ANN202", "E501"]
+
+[tool.ruff.lint.extend-per-file-ignores]
+"*.ipynb" = ["ALL"]  # Ignore all lint rules for notebooks
+
+[tool.ty.src]
+exclude = ["**/*.ipynb"]
