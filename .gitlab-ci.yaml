@@ -1,0 +1,12 @@
+image: python:3.11-slim
+
+pages:
+  stage: deploy
+  script:
+    - pip install uv
+    - uv run --with "mkdocs-material" --with "mkdocstrings[python]" mkdocs build
+  artifacts:
+    paths:
+      - public
+  only:
+    - main
