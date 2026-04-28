@@ -13,3 +13,13 @@ raw_data/*
 
 # personal notes and todo list
 notes/*
+
+notebooks/exploration/
+
+experiments/
+
+*.pyc
+
+*.egg-info
+
+.vscode/
