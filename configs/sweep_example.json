@@ -1,0 +1,21 @@
+{
+  "sweep_settings": {
+    "runs": [
+      {
+        "molecule_featurizer": {"name": "coulomb_eigenvalues", "n_atoms_max": 29},
+        "model": {"name": "ridge", "alpha": 1.0},
+        "use_delta_ml": false
+      },
+      {
+        "molecule_featurizer": {"name": "sorted_coulomb_matrix", "n_atoms_max": 29},
+        "model": {"name": "ridge_rbf_sampler", "alpha": 1.0, "gamma": 0.001, "n_components": 500},
+        "use_delta_ml": false
+      },
+      {
+        "molecule_featurizer": {"name": "sorted_coulomb_matrix", "n_atoms_max": 29},
+        "model": {"name": "kernel_ridge_nystrom", "alpha": 1.0, "gamma": 0.001, "n_components": 1000},
+        "use_delta_ml": false
+      }
+    ]
+  }
+}

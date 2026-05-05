@@ -26,6 +26,8 @@ We utilize data derived from the **MultiXC-QM9 dataset** (Nandi et al., 2023), w
 - **Available Models:**
   - `ridge`: Standard L2-regularized linear regression (Ridge Regression).
   - `kernel_ridge`: Kernel Ridge Regression configured to use the Laplacian kernel ($k(A, B) = \exp(- \gamma ||A - B||_1)$). This model is highly effective when paired with the `sorted_coulomb_matrix` featurizer.
+  - `ridge_rbf_sampler`: Ridge Regression using Random Fourier Features (RBFSampler). Recommended for large datasets ($N > 5000$) as it transforms the kernel problem into an explicit linear model.
+  - `kernel_ridge_nystrom`: Kernel Ridge Regression using the Nyström approximation. Recommended for very large datasets ($N > 10000$) to approximate the kernel matrix with a low-rank representation.
 
 ## Codebase Structure & Design Decisions
 The core codebase is located in `src/dft_delta_learning/` and relies on strict type hinting and robust configuration management.
@@ -62,6 +64,36 @@ You can easily configure complex pipelines by passing a JSON file to the trainin
 **Execution:**
 ```bash
 uv run python src/dft_delta_learning/training/baseline.py --config_file_path configs/kernel_config.json
+```
+
+### Running Parameter Sweeps
+You can also systematically evaluate combinations of configurations using the sweep script. This approach runs isolated iterations, saving configurations, predictions, and a comprehensive parquet summary with nested metric lists.
+
+**`configs/sweep_example.json`:**
+```json
+{
+  "sweep_settings": {
+    "runs": [
+      {
+        "molecule_featurizer": {"name": "coulomb_eigenvalues", "n_atoms_max": 29},
+        "model": {"name": "ridge", "alpha": 1.0}
+      },
+      {
+        "molecule_featurizer": {"name": "sorted_coulomb_matrix", "n_atoms_max": 29},
+        "model": {"name": "ridge_rbf_sampler", "alpha": 1.0, "gamma": 0.001, "n_components": 500}
+      },
+      {
+        "molecule_featurizer": {"name": "sorted_coulomb_matrix", "n_atoms_max": 29},
+        "model": {"name": "kernel_ridge_nystrom", "alpha": 1.0, "gamma": 0.001, "n_components": 1000}
+      }
+    ]
+  }
+}
+```
+
+**Execution:**
+```bash
+uv run python src/dft_delta_learning/training/sweep.py --config_file_path configs/sweep_example.json
 ```
 
 ## Results & Experiment Log

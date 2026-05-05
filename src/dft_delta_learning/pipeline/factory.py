@@ -1,6 +1,7 @@
 """Factory module for dynamically building pipeline components."""
 
 from sklearn.base import BaseEstimator
+from sklearn.kernel_approximation import Nystroem, RBFSampler
 from sklearn.kernel_ridge import KernelRidge
 from sklearn.linear_model import Ridge
 from sklearn.pipeline import Pipeline
@@ -17,8 +18,10 @@ from dft_delta_learning.featurizers.molecules import (
 )
 from dft_delta_learning.pipeline.models import (
     KernelRidgeConfig,
+    KernelRidgeWithNystromConfig,
     ModelConfig,
     RidgeConfig,
+    RidgeWithRBFSamplerConfig,
 )
 
 
@@ -56,6 +59,35 @@ def build_model(config: ModelConfig) -> BaseEstimator:
         return Ridge(alpha=config.alpha)
     elif isinstance(config, KernelRidgeConfig):
         return KernelRidge(alpha=config.alpha, kernel="laplacian", gamma=config.gamma)
+    elif isinstance(config, RidgeWithRBFSamplerConfig):
+        return Pipeline(
+            [
+                (
+                    "rbf_sampler",
+                    RBFSampler(
+                        gamma=config.gamma,
+                        n_components=config.n_components,
+                        random_state=42,
+                    ),
+                ),
+                ("ridge", Ridge(alpha=config.alpha)),
+            ]
+        )
+    elif isinstance(config, KernelRidgeWithNystromConfig):
+        return Pipeline(
+            [
+                (
+                    "nystrom",
+                    Nystroem(
+                        kernel="laplacian",
+                        gamma=config.gamma,
+                        n_components=config.n_components,
+                        random_state=42,
+                    ),
+                ),
+                ("ridge", Ridge(alpha=config.alpha)),
+            ]
+        )
     else:
         raise ValueError(f"Unknown model configuration type: {type(config)}")
 
