@@ -17,7 +17,7 @@ When `uv` has been successfully installed, you can create a virtual environment 
 uv sync
 ```
 
-From there on all python scripts can be run using `uv run` followed by the script name, e.g. `uv run python scripts/process_data.py`. You can also start a Jupyter notebook server using `uv run --with jupyter jupyter lab` and open the notebooks in the `notebooks/` directory.
+From there on all python scripts can be run using `uv run` followed by the script name, e.g. `uv run python src/dft_delta_learning/dataset/process_raw_data.py`. You can also start a Jupyter notebook server using `uv run --with jupyter jupyter lab` and open the notebooks in the `notebooks/` directory.
 
 If you need to add any new dependencies, this can be done using `uv add <package-name>`. Please use this **instead of** `pip install <package-name>` to ensure that the environment is properly updated.
 
@@ -26,7 +26,7 @@ The raw datasets can be found here [https://doi.org/10.11583/DTU.c.6185986](http
 
 After you downloaded all the data and moved the files to `raw_data/` run the pre-processing script
 ```bash
-uv run python scripts/process_raw_data.py
+uv run python src/dft_delta_learning/dataset/process_raw_data.py
 ```
 to reproduce the first data processing step in the `data/` directory.
 

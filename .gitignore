@@ -27,3 +27,6 @@ experiments/
 /public/*
 
 !public/.gitkeep
+
+/literature/*
+!literature/.gitkeep

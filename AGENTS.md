@@ -1,0 +1,36 @@
+# Agent Instructions: dft-delta-learning
+
+This file contains high-signal, repo-specific context to help agents avoid mistakes.
+
+## Project Alignment & Documentation (`PROJECT.md`)
+- **Single Source of Truth:** Always read `PROJECT.md` to understand the scope, research questions, and active methods. Ensure your actions align with these goals.
+- **Documenting Experiments:** When you run new experiments or make significant changes, you MUST update `PROJECT.md`. In the Results section, refer to the specific experiment directory (in `experiments/`) containing the config/results, provide a quick summary, and list any interesting findings.
+
+## Literature Processing
+- **Reading PDFs:** Agents cannot natively read PDFs. Relevant research papers are located in the `literature/` directory.
+- **Conversion:** `markitdown` is installed as a development dependency. To read a PDF, convert it to markdown on-the-fly using bash. Example: `uv run markitdown literature/some_paper.pdf > temp.md` (or simply capture the stdout). Do not commit generated markdown versions of papers unless explicitly asked.
+
+## Dependency Management & Execution
+- **Tool**: This project uses `uv` exclusively. Do **not** use `pip`.
+- **Install**: Run `uv sync` to set up the environment.
+- **Add Packages**: Use `uv add <package-name>` (or `--dev` for dev dependencies).
+- **Run Scripts**: Always use `uv run python <path_to_script>`.
+- **Jupyter**: Run `uv run --with jupyter jupyter lab` to start notebooks.
+
+## Formatting, Linting & Typechecking
+Code quality is enforced strictly via `pre-commit`. Do not bypass these checks.
+- **Format**: `uvx ruff format src`
+- **Lint**: `uvx ruff check --fix src`
+- **Typecheck**: `uvx ty check src/`
+- *Note:* Notebooks (`*.ipynb`) are globally excluded from `ruff` and `ty` checks via `pyproject.toml`.
+
+## Git Workflow
+- **Branching**: Direct commits to the main branch are prohibited. Always create a new branch: `git switch -c <branch-name>`.
+- **Pre-commit**: You must run `pre-commit install` before making any commits so hooks automatically check your code.
+
+## Architecture & Quirks
+- **Data Directories**:
+  - `raw_data/`: Download datasets here.
+  - `data/`: Processed data artifacts (parquet, db, json).
+  - `experiments/`: Experiment run outputs.
+- **Testing**: There are currently no automated test suites (e.g., `pytest`) in this repository. When generating tests, make sure to add the necessary testing frameworks first.

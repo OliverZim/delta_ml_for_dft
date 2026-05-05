@@ -35,3 +35,8 @@ extend-select = ["I", "ANN001", "ANN002", "ANN003", "ANN201", "ANN202", "E501"]
 
 [tool.ty.src]
 exclude = ["**/*.ipynb"]
+
+[dependency-groups]
+dev = [
+    "markitdown[pdf]>=0.1.5",
+]
