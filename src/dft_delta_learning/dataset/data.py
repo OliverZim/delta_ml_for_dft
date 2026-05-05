@@ -22,7 +22,7 @@ def get_index_to_molecules_map(db_path: Path) -> dict[int, Atoms]:
         Mapping from molecule index to ``ase.Atoms``.
     """
     index_to_molecules = {}
-    with connect(db_path) as db:  # type: ignore
+    with connect(db_path) as db:
         for row in db.select():
             index_to_molecules[row["index"]] = row.toatoms()
     return index_to_molecules

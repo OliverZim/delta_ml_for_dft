@@ -19,19 +19,50 @@ We utilize data derived from the **MultiXC-QM9 dataset** (Nandi et al., 2023), w
 - **Baselines:** We evaluate computationally cheap approximations to calculate initial property estimates:
   - Semi-empirical: **xTB**
   - Low-level DFT: **SZ** (Single-Zeta) or **DZP** (Double-Zeta Polarized) basis sets.
-- **ML Frameworks:** Scikit-Learn and DeepChem are used to train the $\Delta$-correction models. Molecular featurization is handled via tools like `dscribe`.
-- **Delta-Learning Setups:** We explore multiple modeling approaches mapping molecular features to high-fidelity targets:
-  - **Features:** Currently using Coulomb Matrix eigenvalues to represent the molecules.
-  - **Inputs:** The model can either use only the molecular features (direct ML), or it can incorporate the low-fidelity baseline prediction as an additional input feature.
-  - **Targets:** The models can either predict the true high-fidelity value directly (`target`), or they can be trained to predict the residual error of the baseline (`target - baseline`), which is the core of the $\Delta$-ML approach.
+- **Delta-Learning Setups:** We explore multiple modeling approaches mapping molecular features to high-fidelity targets. The models can predict the true high-fidelity value directly (`target`), or they can predict the residual error of the baseline (`target - baseline`). Additionally, the low-fidelity baseline prediction can be appended as an input feature.
+- **Available Molecule Featurizers:**
+  - `coulomb_eigenvalues`: Computes the eigenspectrum of the Coulomb matrix. This provides a compact, permutationally and rotationally invariant representation, though it compresses some structural information.
+  - `sorted_coulomb_matrix`: Computes the full Coulomb matrix and sorts its rows and columns by their L2 norm. This retains more spatial information and is specifically intended to be paired with non-linear kernels (e.g., Laplacian kernel based on the L1 metric, following Ramakrishnan et al.).
+- **Available Models:**
+  - `ridge`: Standard L2-regularized linear regression (Ridge Regression).
+  - `kernel_ridge`: Kernel Ridge Regression configured to use the Laplacian kernel ($k(A, B) = \exp(- \gamma ||A - B||_1)$). This model is highly effective when paired with the `sorted_coulomb_matrix` featurizer.
 
 ## Codebase Structure & Design Decisions
 The core codebase is located in `src/dft_delta_learning/` and relies on strict type hinting and robust configuration management.
-- **`src/dft_delta_learning/config.py`**: Uses `pydantic-settings` as the backbone for experiment configuration, supporting overriding via CLI arguments and JSON files. Defines schemas for `TrainSettings` (e.g., CV folds, delta ML toggles) and `DataSettings` (baseline vs target columns).
+- **`configs/`**: Contains base configuration templates (JSON) for standard experiment runs. Use these as starting points or pass them directly to the training script.
+- **`src/dft_delta_learning/config.py`**: Uses `pydantic-settings` as the backbone for experiment configuration, supporting overrides via CLI arguments and JSON files.
 - **`src/dft_delta_learning/dataset/`**: Scripts and pipelines for processing the raw XYZ/CSV data into SQLite databases (`molecules.db`) and Parquet formats.
-- **`src/dft_delta_learning/featurizers/`**: Logic for converting raw molecular objects into ML-ready features (column masking, etc.).
-- **`src/dft_delta_learning/training/`**: Logic for training the baseline models and conducting cross-validation on the ML models.
+- **`src/dft_delta_learning/featurizers/`**: Logic for converting raw molecular objects into ML-ready features (e.g., `molecules.py` for Coulomb matrices) and handling DataFrame columns (`column_masking.py`).
+- **`src/dft_delta_learning/pipeline/`**: Contains the factory logic (`factory.py`) and model definitions (`models.py`) to dynamically construct Scikit-Learn `Pipeline` objects based on the configuration.
+- **`src/dft_delta_learning/training/`**: Logic for training the baseline models and conducting cross-validation (`baseline.py`).
 - **`experiments/`**: (Top-level folder) All configurations and results are heavily tracked and versioned here using timestamps.
+
+### Polymorphic Configuration System
+The project uses Pydantic discriminated unions to ensure that hyperparameters are strictly isolated and validated for the chosen models and featurizers. This avoids bloated "kitchen-sink" configurations.
+
+You can easily configure complex pipelines by passing a JSON file to the training script. For example, to run the Ramakrishnan approach (Sorted Coulomb Matrices + Kernel Ridge Regression):
+
+**`configs/kernel_config.json`:**
+```json
+{
+  "training_settings": {
+    "molecule_featurizer": {
+      "name": "sorted_coulomb_matrix",
+      "n_atoms_max": 29
+    },
+    "model": {
+      "name": "kernel_ridge",
+      "alpha": 1e-5,
+      "gamma": 0.001
+    },
+    "use_delta_ml": true
+  }
+}
+```
+**Execution:**
+```bash
+uv run python src/dft_delta_learning/training/baseline.py --config_file_path configs/kernel_config.json
+```
 
 ## Results & Experiment Log
 *(Running log of experiments. Agents: append new results below.)*

@@ -12,6 +12,15 @@ from pydantic_settings import (
     SettingsConfigDict,
 )
 
+from dft_delta_learning.featurizers.molecules import (
+    CoulombEigenvalueConfig,
+    MoleculeFeaturizerConfig,
+)
+from dft_delta_learning.pipeline.models import (
+    ModelConfig,
+    RidgeConfig,
+)
+
 
 class JsonFromCliSource(JsonConfigSettingsSource):
     """Load settings from a JSON file path provided via CLI or init data."""
@@ -81,6 +90,14 @@ class TrainSettings(BaseSettings):
     data: DataSettings = Field(
         default_factory=DataSettings,
         description="Configuration for the dataset.",
+    )
+    molecule_featurizer: MoleculeFeaturizerConfig = Field(
+        default_factory=CoulombEigenvalueConfig,
+        description="Configuration for the molecule featurization.",
+    )
+    model: ModelConfig = Field(
+        default_factory=RidgeConfig,
+        description="Configuration for the regression model.",
     )
     use_baseline_as_input: bool = Field(
         default=False,
@@ -166,3 +183,7 @@ class ExperimentSettings(BaseSettings):
             JsonFromCliSource(settings_cls),
             env_settings,
         )
+
+
+TrainSettings.model_rebuild()
+ExperimentSettings.model_rebuild()

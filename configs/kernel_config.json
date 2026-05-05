@@ -1,0 +1,13 @@
+{
+  "training_settings": {
+    "molecule_featurizer": {
+      "name": "sorted_coulomb_matrix",
+      "n_atoms_max": 29
+    },
+    "model": {
+      "name": "kernel_ridge",
+      "alpha": 1e-5,
+      "gamma": 0.001
+    }
+  }
+}

@@ -2,9 +2,7 @@
 
 import polars as pl
 import rich
-from sklearn.linear_model import Ridge
 from sklearn.model_selection import KFold, cross_validate, train_test_split
-from sklearn.pipeline import Pipeline
 
 from dft_delta_learning.config import ExperimentSettings, TrainSettings
 from dft_delta_learning.dataset.data import get_labels, prepare_dataset
@@ -14,38 +12,11 @@ from dft_delta_learning.evaluation.metrics import (
     get_metrics_from_cv_results,
     scorer,
 )
-from dft_delta_learning.featurizers.column_masking import ColumnMaskingTransformer
-from dft_delta_learning.featurizers.molecules import CoulombEigenvalueFeaturizer
+from dft_delta_learning.pipeline.factory import (
+    build_molecule_featurizer,
+    build_pipeline,
+)
 from dft_delta_learning.utils import create_experiment_directory, save_metrics
-
-
-# TODO: Make the pipeline configurable (i.e. choice of models and additional
-# transformers)
-def build_pipeline(train_settings: TrainSettings) -> Pipeline:
-    """Build the sklearn pipeline with column masking and a Ridge regressor.
-
-    Args:
-        train_settings: Training configuration that controls column masking.
-
-    Returns:
-        Configured sklearn pipeline.
-    """
-
-    columns_to_hide = ["index", "target"]
-    if not train_settings.use_baseline_as_input:
-        columns_to_hide.append("baseline")
-    if train_settings.use_delta_ml:
-        columns_to_hide.append("delta")
-
-    return Pipeline(
-        [
-            (
-                "column_masking",
-                ColumnMaskingTransformer(columns_to_hide=columns_to_hide),
-            ),
-            ("model", Ridge(alpha=1.0)),
-        ]
-    )
 
 
 def train(train_settings: TrainSettings) -> MetricStats:
@@ -60,9 +31,9 @@ def train(train_settings: TrainSettings) -> MetricStats:
     """
     dataset = prepare_dataset(
         molecules=train_settings.data.molecules,
-        molecule_featurizer=CoulombEigenvalueFeaturizer(
-            n_atoms_max=29
-        ),  # TODO: The molecule featurizer should be configurable
+        molecule_featurizer=build_molecule_featurizer(
+            train_settings.molecule_featurizer
+        ),
         labels=train_settings.data.labels,
         target=train_settings.data.target,
         baseline=train_settings.data.baseline,
@@ -124,4 +95,7 @@ if __name__ == "__main__":
     metrics = train(config.training_settings)
     rich.print(metrics)
     save_metrics(metrics, experiment_dir / "results.json")
-    print("Experiment finished.")
+    print(
+        f"Experiment finished. Results saved to the follwing directory: \
+          {experiment_dir}"
+    )

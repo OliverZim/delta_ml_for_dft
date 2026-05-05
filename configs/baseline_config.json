@@ -1,0 +1,14 @@
+{
+  "training_settings": {
+    "molecule_featurizer": {
+      "name": "coulomb_eigenvalues",
+      "n_atoms_max": 29
+    },
+    "model": {
+      "name": "ridge",
+      "alpha": 1.0
+    },
+    "use_delta_ml": false,
+    "use_baseline_as_input": false
+  }
+}
