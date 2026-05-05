@@ -15,10 +15,14 @@ from pydantic_settings import (
 from dft_delta_learning.featurizers.molecules import (
     CoulombEigenvalueConfig,
     MoleculeFeaturizerConfig,
+    SortedCoulombMatrixConfig,  # noqa: F401
 )
 from dft_delta_learning.pipeline.models import (
+    KernelRidgeConfig,  # noqa: F401
+    KernelRidgeWithNystromConfig,  # noqa: F401
     ModelConfig,
     RidgeConfig,
+    RidgeWithRBFSamplerConfig,  # noqa: F401
 )
 
 
@@ -185,5 +189,63 @@ class ExperimentSettings(BaseSettings):
         )
 
 
+class SweepSettings(BaseSettings):
+    """Configuration for running a sweep by explicitly defining training runs."""
+
+    runs: list[TrainSettings] = Field(
+        default_factory=list,
+        description="Explicit list of training runs to execute.",
+    )
+
+    @model_validator(mode="after")
+    def check_runs_not_empty(self) -> "SweepSettings":
+        if not self.runs:
+            raise ValueError("At least one run must be specified in the sweep.")
+        return self
+
+
+class SweepExperimentSettings(BaseSettings):
+    """Top-level configuration for sweep execution."""
+
+    model_config = SettingsConfigDict(cli_parse_args=True, extra="ignore")
+    config_file_path: Optional[Path] = Field(
+        default=None,
+        exclude=True,
+        description="Optional JSON config file path.",
+    )
+    experiment_dir: Path = Field(
+        default=Path("experiments"),
+        description="Base directory for saving experiment outputs.",
+    )
+
+    sweep_settings: SweepSettings = Field(
+        default_factory=SweepSettings,
+        description="Sweep run configurations.",
+    )
+
+    def save(self, path: Path) -> None:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with open(path, "w") as f:
+            f.write(self.model_dump_json(indent=4))
+
+    @classmethod
+    def settings_customise_sources(
+        cls,
+        settings_cls: Type[BaseSettings],
+        init_settings: PydanticBaseSettingsSource,
+        env_settings: PydanticBaseSettingsSource,
+        dotenv_settings: PydanticBaseSettingsSource,
+        file_secret_settings: PydanticBaseSettingsSource,
+    ) -> Tuple[PydanticBaseSettingsSource, ...]:
+        return (
+            init_settings,
+            CliSettingsSource(settings_cls, cli_parse_args=True),
+            JsonFromCliSource(settings_cls),
+            env_settings,
+        )
+
+
 TrainSettings.model_rebuild()
 ExperimentSettings.model_rebuild()
+SweepSettings.model_rebuild()
+SweepExperimentSettings.model_rebuild()

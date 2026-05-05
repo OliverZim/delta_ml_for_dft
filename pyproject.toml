@@ -27,7 +27,6 @@ build-backend = "setuptools.build_meta"
 line-length = 88
 
 [tool.ruff.lint]
-ignore = ["E402"]
 extend-select = ["I", "ANN001", "ANN002", "ANN003", "ANN201", "ANN202", "E501"]
 
 [tool.ruff.lint.extend-per-file-ignores]
