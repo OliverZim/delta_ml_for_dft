@@ -5,6 +5,7 @@ This file contains high-signal, repo-specific context to help agents avoid mista
 ## Project Alignment & Documentation (`PROJECT.md`)
 - **Single Source of Truth:** Always read `PROJECT.md` to understand the scope, research questions, and active methods. Ensure your actions align with these goals.
 - **Documenting Experiments:** When you run new experiments or make significant changes, you MUST update `PROJECT.md`. In the Results section, refer to the specific experiment directory (in `experiments/`) containing the config/results, provide a quick summary, and list any interesting findings.
+- **Keeping Documentation Up-to-Date:** When adding or removing models, featurizers, or significant pipeline functionality, you MUST update the `Methods` and `Codebase Structure & Design Decisions` sections in `PROJECT.md` so that the available options are accurately documented.
 
 ## Literature Processing
 - **Reading PDFs:** Agents cannot natively read PDFs. Relevant research papers are located in the `literature/` directory.
