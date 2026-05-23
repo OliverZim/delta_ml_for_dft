@@ -1,0 +1,26 @@
+{
+    "data": {
+        "molecules": "data/molecules.db",
+        "labels": "data/atomization.parquet",
+        "clusters": "data/clusters.parquet",
+        "target": "PBE0_TZP",
+        "baseline": null
+    },
+    "use_baseline_as_input": false,
+    "use_delta_ml": false,
+    "model": {
+        "name": "gine",
+        "hidden_channels": 32,
+        "num_layers": 2,
+        "dropout": 0.1,
+        "edge_dim": 8
+    },
+    "training": {
+        "batch_size": 32,
+        "max_epochs": 2,
+        "lr": 0.001,
+        "device": "cpu",
+        "patience": 5
+    },
+    "experiment_dir": "experiments/dl_gine_smoke"
+}

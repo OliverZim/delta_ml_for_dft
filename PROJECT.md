@@ -30,16 +30,30 @@ We utilize data derived from the **MultiXC-QM9 dataset** (Nandi et al., 2023), w
   - `ridge_rbf_sampler`: Ridge Regression using Random Fourier Features (RBFSampler). Recommended for large datasets ($N > 5000$) as it transforms the kernel problem into an explicit linear model.
   - `kernel_ridge_nystrom`: Kernel Ridge Regression using the Nyström approximation. Recommended for very large datasets ($N > 10000$) to approximate the kernel matrix with a low-rank representation.
 
+### Available Deep Learning Models
+- `schnet`: SchNet 3D geometric GNN using atomic numbers and 3D positions from ASE Atoms.
+- `gcn`: Graph Convolutional Network using 2D molecular graphs built from SMILES via RDKit. Extracts 8-dim atom features (atomic number, degree, formal charge, hybridization, etc.).
+- `gine`: Graph Isomorphism Network with Edge features — extends GCN with 8-dim bond features (bond type, conjugation, ring membership, stereochemistry).
+
 ## Codebase Structure & Design Decisions
 The core codebase is located in `src/dft_delta_learning/` and relies on strict type hinting and robust configuration management.
 - **`configs/`**: Contains base configuration templates (JSON) for standard experiment runs. Use these as starting points or pass them directly to the training script.
 - **`src/dft_delta_learning/config.py`**: Uses `pydantic-settings` as the backbone for experiment configuration, supporting overrides via CLI arguments and JSON files.
-- **`src/dft_delta_learning/dataset/`**: Scripts and pipelines for processing the raw XYZ/CSV data into SQLite databases (`molecules.db`) and Parquet formats, plus BitBirch clustering on ECFP4 fingerprints.
-- **`src/dft_delta_learning/featurizers/`**: Logic for converting raw molecular objects into ML-ready features (e.g., `molecules.py` for Coulomb matrices) and handling DataFrame columns (`column_masking.py`). Also includes `precomputed.py` for loading cached features from disk.
-- **`src/dft_delta_learning/pipeline/`**: Contains the factory logic (`factory.py`) and model definitions (`models.py`) to dynamically construct Scikit-Learn `Pipeline` objects based on the configuration.
-- **`src/dft_delta_learning/training/`**: Logic for nested cross-validation (`nested_cv.py`). Includes a single-candidate shortcut that bypasses GridSearchCV when only one model is configured.
-- **`src/dft_delta_learning/evaluation/`**: Metrics and scoring helpers (`metrics.py`).
-- **`src/dft_delta_learning/splitting/`**: Alternative standalone clustering utilities.
+- **`src/dft_delta_learning/dataset/`**: Scripts and pipelines for processing raw data and BitBirch clustering. **Shared across classical and deep learning.**
+- **`src/dft_delta_learning/evaluation/`**: Metrics and scoring helpers. **Shared.**
+- **`src/dft_delta_learning/splitting/`**: Cluster-aware train/val/test split utilities. **Shared.**
+- **`src/dft_delta_learning/classical_ml/`**: Classical ML pipeline — featurizers (Coulomb matrices, SOAP), sklearn-based models (Ridge, KRR, RBFSampler, Nyström), and nested cross-validation. Includes a single-candidate shortcut that bypasses GridSearchCV when only one model is configured.
+  - **`classical_ml/featurizers/`**: Molecule featurizers for classical ML.
+  - **`classical_ml/models.py`**: Pydantic configs for sklearn models.
+  - **`classical_ml/factory.py`**: Pipeline construction (featurizer → model).
+  - **`classical_ml/training/nested_cv.py`**: Primary training entry point with GroupKFold CV.
+  - **`classical_ml/training/size_split.py`**: Size-based generalization experiment.
+- **`src/dft_delta_learning/deep_learning/`**: Deep learning models — PyTorch/PyG implementations with single-run training.
+  - **`deep_learning/models.py`**: Pydantic configs for DL models (SchNet, GCN, GINE).
+  - **`deep_learning/model_impl.py`**: nn.Module implementations with training loops.
+  - **`deep_learning/dataloader.py`**: Data conversion (SMILES→graph, ASE Atoms→PyG Data).
+  - **`deep_learning/train.py`**: Single-run DL training with cluster-aware splitting.
+  - **`deep_learning/size_split.py`**: Size-based generalization experiment for DL models.
 
 ### Scalable Kernel Approximation Methods
 For large datasets (N > 5000), standard Kernel Ridge Regression becomes computationally intractable due to O(N³) complexity. The following scalable approximation methods are available:

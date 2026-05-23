@@ -9,9 +9,10 @@ from sklearn.kernel_ridge import KernelRidge
 from sklearn.linear_model import Ridge
 from sklearn.pipeline import Pipeline
 
-from dft_delta_learning.config import NestedCVCandidateSettings
-from dft_delta_learning.featurizers.column_masking import ColumnMaskingTransformer
-from dft_delta_learning.featurizers.molecules import (
+from dft_delta_learning.classical_ml.featurizers.column_masking import (
+    ColumnMaskingTransformer,
+)
+from dft_delta_learning.classical_ml.featurizers.molecules import (
     CoulombEigenvalueConfig,
     CoulombEigenvalueFeaturizer,
     MoleculeFeaturizer,
@@ -21,14 +22,17 @@ from dft_delta_learning.featurizers.molecules import (
     SortedCoulombMatrixConfig,
     SortedCoulombMatrixFeaturizer,
 )
-from dft_delta_learning.featurizers.precomputed import PrecomputedFeatureSelector
-from dft_delta_learning.pipeline.models import (
+from dft_delta_learning.classical_ml.featurizers.precomputed import (
+    PrecomputedFeatureSelector,
+)
+from dft_delta_learning.classical_ml.models import (
     KernelRidgeConfig,
     KernelRidgeWithNystromConfig,
     ModelConfig,
     RidgeConfig,
     RidgeWithRBFSamplerConfig,
 )
+from dft_delta_learning.config import NestedCVCandidateSettings
 
 
 def build_molecule_featurizer(

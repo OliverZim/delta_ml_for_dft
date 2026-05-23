@@ -12,19 +12,20 @@ from pydantic_settings import (
     SettingsConfigDict,
 )
 
-from dft_delta_learning.featurizers.molecules import (
+from dft_delta_learning.classical_ml.featurizers.molecules import (
     CoulombEigenvalueConfig,
     MoleculeFeaturizerConfig,
     SOAPConfig,  # noqa: F401
     SortedCoulombMatrixConfig,  # noqa: F401
 )
-from dft_delta_learning.pipeline.models import (
+from dft_delta_learning.classical_ml.models import (
     KernelRidgeConfig,  # noqa: F401
     KernelRidgeWithNystromConfig,  # noqa: F401
     ModelConfig,
     RidgeConfig,
     RidgeWithRBFSamplerConfig,  # noqa: F401
 )
+from dft_delta_learning.deep_learning.models import DLModelConfig
 
 
 class JsonFromCliSource(JsonConfigSettingsSource):
@@ -225,5 +226,105 @@ class NestedCVSettings(BaseSettings):
         )
 
 
+class DLTrainSettings(BaseSettings):
+    """Training hyperparameters for deep learning models."""
+
+    batch_size: int = 256
+    max_epochs: int = 100
+    lr: float = 0.001
+    device: str = "cpu"
+    patience: int = 15
+
+
+class DLSettings(BaseSettings):
+    """Configuration for deep learning delta-learning experiments."""
+
+    model_config = SettingsConfigDict(cli_parse_args=True, extra="ignore")
+    config_file_path: Optional[Path] = Field(
+        default=None,
+        exclude=True,
+        description="Optional JSON config file path.",
+    )
+    data: DataSettings = Field(
+        default_factory=DataSettings,
+        description="Dataset settings.",
+    )
+    use_baseline_as_input: bool = Field(
+        default=False,
+        description="Whether to include baseline as a model feature.",
+    )
+    use_delta_ml: bool = Field(
+        default=False,
+        description="Whether to predict delta instead of target.",
+    )
+    model: DLModelConfig = Field(
+        description="Configuration for the deep learning model.",
+    )
+    training: DLTrainSettings = Field(
+        default_factory=DLTrainSettings,
+        description="Training hyperparameters.",
+    )
+    experiment_dir: Path = Field(
+        default=Path("experiments"),
+        description="Base directory for saving experiment outputs.",
+    )
+
+    @model_validator(mode="after")
+    def check_baseline_required_for_delta(self) -> "DLSettings":
+        """Ensure delta ML is only used when a baseline is specified."""
+        if self.use_delta_ml and self.data.baseline is None:
+            raise ValueError(
+                "Delta ML is enabled, but no baseline is specified in the "
+                "data settings."
+            )
+        return self
+
+    @model_validator(mode="after")
+    def check_baseline_as_input_requires_baseline(self) -> "DLSettings":
+        """Ensure baseline_as_input is only used when a baseline is specified."""
+        if self.use_baseline_as_input and self.data.baseline is None:
+            raise ValueError(
+                "use_baseline_as_input is set to True, but no baseline is "
+                "specified in the data settings."
+            )
+        return self
+
+    def save(self, path: Path) -> None:
+        """Persist the current configuration as JSON.
+
+        Args:
+            path: Destination file path.
+
+        """
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with open(path, "w") as f:
+            f.write(self.model_dump_json(indent=4))
+
+    @classmethod
+    def settings_customise_sources(
+        cls,
+        settings_cls: Type[BaseSettings],
+        init_settings: PydanticBaseSettingsSource,
+        env_settings: PydanticBaseSettingsSource,
+        dotenv_settings: PydanticBaseSettingsSource,
+        file_secret_settings: PydanticBaseSettingsSource,
+    ) -> Tuple[PydanticBaseSettingsSource, ...]:
+        """Define the priority order of configuration sources.
+
+        Order: init → CLI args → JSON file → environment variables.
+
+        Returns:
+            Tuple of settings sources in resolution order.
+
+        """
+        return (
+            init_settings,
+            CliSettingsSource(settings_cls, cli_parse_args=True),
+            JsonFromCliSource(settings_cls),
+            env_settings,
+        )
+
+
 NestedCVCandidateSettings.model_rebuild()
 NestedCVSettings.model_rebuild()
+DLSettings.model_rebuild()

@@ -1,0 +1,28 @@
+{
+    "data": {
+        "molecules": "data/molecules.db",
+        "labels": "data/atomization.parquet",
+        "clusters": "data/clusters.parquet",
+        "target": "PKZB_TZP",
+        "baseline": null
+    },
+    "use_baseline_as_input": false,
+    "use_delta_ml": false,
+    "model": {
+        "name": "schnet",
+        "hidden_channels": 64,
+        "num_filters": 64,
+        "num_interactions": 3,
+        "num_gaussians": 25,
+        "cutoff": 5.0,
+        "max_num_neighbors": 32
+    },
+    "training": {
+        "batch_size": 32,
+        "max_epochs": 5,
+        "lr": 0.001,
+        "device": "cpu",
+        "patience": 10
+    },
+    "experiment_dir": "experiments/dl_schnet_smoke"
+}
