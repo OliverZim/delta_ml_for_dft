@@ -30,3 +30,5 @@ experiments/
 
 /literature/*
 !literature/.gitkeep
+
+.omo/

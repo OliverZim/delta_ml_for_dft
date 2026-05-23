@@ -1,3 +1,5 @@
+"""Pydantic model configurations for all supported regression models."""
+
 from typing import Annotated, Literal, Union
 
 from pydantic import BaseModel, Field

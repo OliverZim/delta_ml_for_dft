@@ -1,33 +1,37 @@
 """Molecular featurizers used for learning tasks."""
 
-from typing import Annotated, Literal, Protocol, Union
+from typing import Annotated, Any, Literal, Protocol, Union
 
 import numpy as np
-from ase import Atoms
-from dscribe.descriptors import CoulombMatrix
+import pandas as pd
+from dscribe.descriptors import SOAP, CoulombMatrix
 from pydantic import BaseModel, Field
 from sklearn.base import BaseEstimator, TransformerMixin
 
 MoleculeFeaturizerConfig = Annotated[
-    Union["CoulombEigenvalueConfig", "SortedCoulombMatrixConfig"],
+    Union[
+        "CoulombEigenvalueConfig",
+        "SortedCoulombMatrixConfig",
+        "SOAPConfig",
+    ],
     Field(discriminator="name"),
 ]
 
 
 class MoleculeFeaturizer(Protocol):
-    """Protocol for molecule featurizers. These are used to convert the raw
-    molecule data to molecular descriptors. Important: While the featurizer can
-    be applied to a batch of molecules, the transformation has to be indepentend
-    of the batch (i.e. it should not compute any statistics on the batch) and
-    applicable on a per-element basis."""
+    """Protocol for molecule featurizers."""
 
-    def fit(
-        self,
-        x: list[Atoms],
-        y: np.ndarray | None = None,
-    ) -> "MoleculeFeaturizer": ...
+    def fit(self, X: pd.DataFrame, y: Any | None = None) -> "MoleculeFeaturizer":
+        """Validate input and return self."""
+        ...
 
-    def transform(self, x: list[Atoms]) -> np.ndarray: ...
+    def transform(self, X: pd.DataFrame) -> pd.DataFrame:
+        """Compute features for the given molecules."""
+        ...
+
+    def fit_transform(self, X: pd.DataFrame, y: Any | None = None) -> pd.DataFrame:
+        """Fit and transform in one step."""
+        ...
 
 
 class CoulombEigenvalueConfig(BaseModel):
@@ -44,41 +48,42 @@ class CoulombEigenvalueFeaturizer(BaseEstimator, TransformerMixin):
         """Initialize the featurizer.
 
         Args:
-            n_atoms_max: Maximum number of atoms expected in a molecule.
-            dtype: NumPy dtype for returned feature arrays.
+            n_atoms_max: Maximum number of atoms to pad/truncate to.
+            dtype: NumPy dtype for the output features.
+
         """
         self.n_atoms_max = n_atoms_max
         self.dtype = np.dtype(dtype)
 
     def fit(
-        self,
-        x: list[Atoms],
-        y: np.ndarray | None = None,
+        self, X: pd.DataFrame, y: Any | None = None
     ) -> "CoulombEigenvalueFeaturizer":
-        """No-op fit to comply with the sklearn transformer API.
+        """Validate that the input contains a ``molecule`` column.
 
         Args:
-            x: List of ``ase.Atoms`` instances.
-            y: Optional target values.
+            X: DataFrame with a ``molecule`` column of ``ase.Atoms`` objects.
+            y: Ignored; present for sklearn API compatibility.
 
         Returns:
-            Self.
+            The fitted featurizer.
+
         """
+        if "molecule" not in X.columns:
+            raise ValueError("Expected 'molecule' column in input DataFrame.")
         return self
 
-    def transform(self, x: list[Atoms]) -> np.ndarray:
-        """Compute Coulomb eigenvalue features for a batch of molecules.
+    def transform(self, X: pd.DataFrame) -> pd.DataFrame:
+        """Compute the Coulomb matrix eigenspectrum for each molecule.
 
         Args:
-            x: List of ``ase.Atoms`` instances.
+            X: DataFrame with a ``molecule`` column.
 
         Returns:
-            Array of Coulomb eigenvalue features.
+            DataFrame with original non-molecule columns plus eigenvalue features.
 
-        Raises:
-            ValueError: If any molecule exceeds ``n_atoms_max``.
         """
-        largest_system = max(len(atoms) for atoms in x)
+        molecules = X["molecule"].tolist()
+        largest_system = max(len(atoms) for atoms in molecules)
         if largest_system > self.n_atoms_max:
             raise ValueError(
                 "n_atoms_max is too small for the provided batch: "
@@ -86,13 +91,106 @@ class CoulombEigenvalueFeaturizer(BaseEstimator, TransformerMixin):
                 f"but n_atoms_max={self.n_atoms_max}."
             )
 
+        X = X.drop(columns="molecule", errors="ignore")
+
         descriptor = CoulombMatrix(
             n_atoms_max=self.n_atoms_max,
             permutation="eigenspectrum",
             sparse=False,
         )
-        features = descriptor.create(x, n_jobs=-1)
-        return np.asarray(features, dtype=self.dtype)
+        features = descriptor.create(molecules, n_jobs=2)
+        features = np.asarray(features, dtype=self.dtype)
+        feature_df = pd.DataFrame(
+            features,
+            columns=[f"Feature_{i}" for i in range(features.shape[1])],
+        )
+        return pd.concat([X.reset_index(drop=True), feature_df], axis=1)
+
+
+class SOAPConfig(BaseModel):
+    """Configuration for the SOAP (Smooth Overlap of Atomic Orbitals) featurizer."""
+
+    name: Literal["soap"] = "soap"
+    species: list[str] = Field(
+        default=["H", "C", "N", "O", "F"],
+        description="Chemical species to include (element symbols).",
+    )
+    r_cut: float = Field(default=6.0, description="Cutoff radius in Angstroms.")
+    n_max: int = Field(
+        default=8, description="Maximum number of radial basis functions."
+    )
+    l_max: int = Field(default=8, description="Maximum degree of spherical harmonics.")
+
+
+class SOAPFeaturizer(BaseEstimator, TransformerMixin):
+    """Sklearn-style featurizer using DScribe SOAP descriptor."""
+
+    def __init__(
+        self,
+        species: list[str],
+        r_cut: float = 6.0,
+        n_max: int = 8,
+        l_max: int = 8,
+        dtype: str = "float32",
+    ) -> None:
+        """Initialize the SOAP featurizer.
+
+        Args:
+            species: List of element symbols (e.g., ["H", "C", "N", "O", "F"]).
+            r_cut: Cutoff radius in Angstroms.
+            n_max: Maximum number of radial basis functions.
+            l_max: Maximum degree of spherical harmonics.
+            dtype: NumPy dtype for the output features.
+        """
+        self.species = species
+        self.r_cut = r_cut
+        self.n_max = n_max
+        self.l_max = l_max
+        self.dtype = np.dtype(dtype)
+
+    def fit(self, X: pd.DataFrame, y: Any | None = None) -> "SOAPFeaturizer":
+        """Validate that the input contains a ``molecule`` column.
+
+        Args:
+            X: DataFrame with a ``molecule`` column of ``ase.Atoms`` objects.
+            y: Ignored; present for sklearn API compatibility.
+
+        Returns:
+            The fitted featurizer.
+        """
+        if "molecule" not in X.columns:
+            raise ValueError("Expected 'molecule' column in input DataFrame.")
+        return self
+
+    def transform(self, X: pd.DataFrame) -> pd.DataFrame:
+        """Compute the SOAP power spectrum for each molecule.
+
+        Args:
+            X: DataFrame with a ``molecule`` column.
+
+        Returns:
+            DataFrame with original non-molecule columns plus SOAP features.
+        """
+        molecules = X["molecule"].tolist()
+
+        X = X.drop(columns="molecule", errors="ignore")
+
+        descriptor = SOAP(
+            species=self.species,
+            r_cut=self.r_cut,
+            n_max=self.n_max,
+            l_max=self.l_max,
+            periodic=False,
+            sparse=False,
+            average="outer",
+        )
+        features = descriptor.create(molecules, n_jobs=2)
+        features = np.asarray(features, dtype=self.dtype)
+        feature_df = pd.DataFrame(
+            features,
+            columns=[f"SOAP_{i}" for i in range(features.shape[1])],
+        )
+        return pd.concat([X.reset_index(drop=True), feature_df], axis=1)
 
 
 class SortedCoulombMatrixConfig(BaseModel):
@@ -109,41 +207,43 @@ class SortedCoulombMatrixFeaturizer(BaseEstimator, TransformerMixin):
         """Initialize the featurizer.
 
         Args:
-            n_atoms_max: Maximum number of atoms expected in a molecule.
-            dtype: NumPy dtype for returned feature arrays.
+            n_atoms_max: Maximum number of atoms to pad/truncate to.
+            dtype: NumPy dtype for the output features.
+
         """
         self.n_atoms_max = n_atoms_max
         self.dtype = np.dtype(dtype)
 
     def fit(
-        self,
-        x: list[Atoms],
-        y: np.ndarray | None = None,
+        self, X: pd.DataFrame, y: Any | None = None
     ) -> "SortedCoulombMatrixFeaturizer":
-        """No-op fit to comply with the sklearn transformer API.
+        """Validate that the input contains a ``molecule`` column.
 
         Args:
-            x: List of ``ase.Atoms`` instances.
-            y: Optional target values.
+            X: DataFrame with a ``molecule`` column of ``ase.Atoms`` objects.
+            y: Ignored; present for sklearn API compatibility.
 
         Returns:
-            Self.
+            The fitted featurizer.
+
         """
+        if "molecule" not in X.columns:
+            raise ValueError("Expected 'molecule' column in input DataFrame.")
         return self
 
-    def transform(self, x: list[Atoms]) -> np.ndarray:
-        """Compute sorted Coulomb matrix features for a batch of molecules.
+    def transform(self, X: pd.DataFrame) -> pd.DataFrame:
+        """Compute the sorted Coulomb matrix for each molecule.
 
         Args:
-            x: List of ``ase.Atoms`` instances.
+            X: DataFrame with a ``molecule`` column.
 
         Returns:
-            Array of sorted Coulomb matrix features.
+            DataFrame with original non-molecule columns plus flattened
+            Coulomb matrix features.
 
-        Raises:
-            ValueError: If any molecule exceeds ``n_atoms_max``.
         """
-        largest_system = max(len(atoms) for atoms in x)
+        molecules = X["molecule"].tolist()
+        largest_system = max(len(atoms) for atoms in molecules)
         if largest_system > self.n_atoms_max:
             raise ValueError(
                 "n_atoms_max is too small for the provided batch: "
@@ -151,10 +251,17 @@ class SortedCoulombMatrixFeaturizer(BaseEstimator, TransformerMixin):
                 f"but n_atoms_max={self.n_atoms_max}."
             )
 
+        X = X.drop(columns="molecule", errors="ignore")
+
         descriptor = CoulombMatrix(
             n_atoms_max=self.n_atoms_max,
             permutation="sorted_l2",
             sparse=False,
         )
-        features = descriptor.create(x, n_jobs=-1)
-        return np.asarray(features, dtype=self.dtype)
+        features = descriptor.create(molecules, n_jobs=2)
+        features = np.asarray(features, dtype=self.dtype)
+        feature_df = pd.DataFrame(
+            features,
+            columns=[f"Feature_{i}" for i in range(features.shape[1])],
+        )
+        return pd.concat([X.reset_index(drop=True), feature_df], axis=1)

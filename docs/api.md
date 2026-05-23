@@ -28,7 +28,7 @@ This page is automatically pulled from the source code.
 
 ## Training
 
-::: dft_delta_learning.training.baseline
+::: dft_delta_learning.training.nested_cv
 
 ## Utilities
 

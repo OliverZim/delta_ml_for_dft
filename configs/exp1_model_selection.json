@@ -1,0 +1,39 @@
+{
+  "data": {
+    "molecules": "data/molecules.db",
+    "labels": "data/atomization.parquet",
+    "clusters": "data/clusters.parquet",
+    "target": "PBE0_TZP",
+    "baseline": "PBE_DZP"
+  },
+  "use_baseline_as_input": false,
+  "use_delta_ml": true,
+  "train_candidates": [
+    {
+      "molecule_featurizer": {"name": "coulomb_eigenvalues", "n_atoms_max": 29},
+      "model": {"name": "ridge", "alpha": 1.0}
+    },
+    {
+      "molecule_featurizer": {"name": "coulomb_eigenvalues", "n_atoms_max": 29},
+      "model": {"name": "ridge_rbf_sampler", "alpha": 1.0, "gamma": 0.001, "n_components": 1000}
+    },
+    {
+      "molecule_featurizer": {"name": "sorted_coulomb_matrix", "n_atoms_max": 29},
+      "model": {"name": "ridge", "alpha": 1.0}
+    },
+    {
+      "molecule_featurizer": {"name": "sorted_coulomb_matrix", "n_atoms_max": 29},
+      "model": {"name": "kernel_ridge_nystrom", "alpha": 1.0, "gamma": 0.001, "n_components": 1000}
+    },
+    {
+      "molecule_featurizer": {"name": "soap", "species": ["H", "C", "N", "O", "F"], "r_cut": 6.0, "n_max": 4, "l_max": 4},
+      "model": {"name": "ridge", "alpha": 1.0}
+    }
+  ],
+  "outer_folds": 5,
+  "inner_folds": 3,
+  "holdout_cluster_min_size": 1000,
+  "selection_metric": "mae",
+  "random_state": 42,
+  "experiment_dir": "experiments/exp1_model_selection"
+}

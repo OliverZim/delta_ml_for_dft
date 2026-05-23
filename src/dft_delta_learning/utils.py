@@ -16,6 +16,7 @@ def create_experiment_directory(path: Path, add_time_dir: bool = True) -> Path:
 
     Returns:
         Path to the created experiment directory.
+
     """
     if add_time_dir:
         timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
@@ -33,6 +34,7 @@ def save_metrics(metrics: MetricStats, path: Path) -> None:
     Args:
         metrics: Metrics dictionary to serialize.
         path: Destination JSON path.
+
     """
     with open(path, "w") as f:
         json.dump(metrics, f, indent=4)
