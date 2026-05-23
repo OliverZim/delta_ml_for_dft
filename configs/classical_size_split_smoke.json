@@ -1,0 +1,22 @@
+{
+    "data": {
+        "molecules": "data/molecules.db",
+        "labels": "data/atomization.parquet",
+        "clusters": "data/clusters.parquet",
+        "target": "PKZB_TZP",
+        "baseline": null
+    },
+    "molecule_featurizer": {
+        "name": "sorted_coulomb_matrix",
+        "n_atoms_max": 29
+    },
+    "model": {
+        "name": "ridge",
+        "alpha": 1.0
+    },
+    "use_baseline_as_input": false,
+    "use_delta_ml": false,
+    "train_max_atoms": 10,
+    "random_state": 42,
+    "experiment_dir": "experiments/size_split"
+}

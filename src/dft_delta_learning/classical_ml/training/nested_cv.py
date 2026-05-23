@@ -13,13 +13,13 @@ import pandas as pd
 import rich
 from sklearn.model_selection import GridSearchCV, GroupKFold, cross_validate
 
-from dft_delta_learning.config import NestedCVSettings
-from dft_delta_learning.dataset.data import get_labels, prepare_dataset
-from dft_delta_learning.evaluation.metrics import delta_scorer, scorer
-from dft_delta_learning.pipeline.factory import (
+from dft_delta_learning.classical_ml.factory import (
     build_molecule_featurizer,
     build_pipeline,
 )
+from dft_delta_learning.config import NestedCVSettings
+from dft_delta_learning.dataset.data import get_labels, prepare_dataset
+from dft_delta_learning.evaluation.metrics import delta_scorer, scorer
 from dft_delta_learning.utils import create_experiment_directory, save_metrics
 
 
