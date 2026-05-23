@@ -64,6 +64,12 @@ def run_nested_cv(config: NestedCVSettings) -> dict:
     the best featurizer/model candidate via GridSearchCV. Small clusters
     are held out for a final unseen-scaffold evaluation.
 
+    When only one candidate is provided (``len(config.train_candidates)
+    == 1``), the inner CV (GridSearchCV) is skipped entirely and the
+    pipeline is evaluated directly via ``cross_validate``, saving
+    ``inner_folds × outer_folds`` wasted fits. The returned dictionary
+    shape is identical regardless of the path taken.
+
     Args:
         config: Full nested CV configuration including data paths,
             candidate models, and split parameters.
@@ -122,60 +128,115 @@ def run_nested_cv(config: NestedCVSettings) -> dict:
         metrics = cast(dict[str, float], scoring_function(estimator, X, y))
         return -metrics[selection_metric]  # Negative because sklearn maximizes scores
 
+    single_candidate = len(config.train_candidates) == 1
+
     # 3. Nesting GridSearchCV inside cross_validate
     outer_cv = GroupKFold(n_splits=config.outer_folds)
-    inner_cv = GroupKFold(n_splits=config.inner_folds)
 
-    clf = GridSearchCV(
-        estimator=base_pipeline,
-        param_grid=parameter_grid,
-        cv=inner_cv,
-        scoring=sklearn_scorer,
-        n_jobs=2,
-    )
-
-    try:
-        cv_results = cross_validate(
-            clf,
-            X=X_train,
-            y=y_train,
-            groups=groups_train,
-            cv=outer_cv,
-            scoring=sklearn_scorer,
-            return_estimator=True,
-            params={"groups": groups_train},
-        )
-
-        # 4. Extract outer fold metadata cleanly from the native output
-        outer_fold_rows = []
-        for idx, fitted_grid in enumerate(cv_results["estimator"]):
-            best_idx = int(fitted_grid.best_index_)
-            outer_fold_rows.append(
-                {
-                    "fold": idx + 1,
-                    "selected_candidate_index": best_idx,
-                    "selected_candidate_config": config.train_candidates[
-                        best_idx
-                    ].model_dump(),
-                    f"outer_{config.selection_metric}": float(
-                        -cv_results["test_score"][idx]
-                    ),
-                }
+    if single_candidate:
+        # Apply single candidate params directly — skip GridSearchCV overhead
+        base_pipeline.set_params(**{k: v[0] for k, v in parameter_grid[0].items()})
+        try:
+            cv_results = cross_validate(
+                base_pipeline,
+                X=X_train,
+                y=y_train,
+                groups=groups_train,
+                cv=outer_cv,
+                scoring=sklearn_scorer,
+                return_estimator=True,
             )
 
-        # 5. Final Fit for unseen holdout set predictions
-        clf.fit(X_train, y_train, groups=groups_train)
-        final_best_idx = int(clf.best_index_)
+            # 4. Extract outer fold metadata — single candidate, index always 0
+            outer_fold_rows = []
+            for idx in range(len(cv_results["estimator"])):
+                outer_fold_rows.append(
+                    {
+                        "fold": idx + 1,
+                        "selected_candidate_index": 0,
+                        "selected_candidate_config": config.train_candidates[
+                            0
+                        ].model_dump(),
+                        f"outer_{config.selection_metric}": float(
+                            -cv_results["test_score"][idx]
+                        ),
+                    }
+                )
 
-        holdout_metrics = cast(
-            dict[str, float],
-            scoring_function(
-                clf.best_estimator_, dataset.iloc[holdout_mask], targets[holdout_mask]
-            ),
+            # 5. Final Fit for unseen holdout set predictions
+            base_pipeline.fit(X_train, y_train)
+            final_best_idx = 0
+
+            if holdout_mask.any():
+                holdout_metrics = cast(
+                    dict[str, float],
+                    scoring_function(
+                        base_pipeline,
+                        dataset.iloc[holdout_mask],
+                        targets[holdout_mask],
+                    ),
+                )
+            else:
+                holdout_metrics = {}
+
+        finally:
+            rmtree(cache_dir)
+
+    else:
+        inner_cv = GroupKFold(n_splits=config.inner_folds)
+
+        clf = GridSearchCV(
+            estimator=base_pipeline,
+            param_grid=parameter_grid,
+            cv=inner_cv,
+            scoring=sklearn_scorer,
+            n_jobs=2,
         )
 
-    finally:
-        rmtree(cache_dir)
+        try:
+            cv_results = cross_validate(
+                clf,
+                X=X_train,
+                y=y_train,
+                groups=groups_train,
+                cv=outer_cv,
+                scoring=sklearn_scorer,
+                return_estimator=True,
+                params={"groups": groups_train},
+            )
+
+            # 4. Extract outer fold metadata cleanly from the native output
+            outer_fold_rows = []
+            for idx, fitted_grid in enumerate(cv_results["estimator"]):
+                best_idx = int(fitted_grid.best_index_)
+                outer_fold_rows.append(
+                    {
+                        "fold": idx + 1,
+                        "selected_candidate_index": best_idx,
+                        "selected_candidate_config": config.train_candidates[
+                            best_idx
+                        ].model_dump(),
+                        f"outer_{config.selection_metric}": float(
+                            -cv_results["test_score"][idx]
+                        ),
+                    }
+                )
+
+            # 5. Final Fit for unseen holdout set predictions
+            clf.fit(X_train, y_train, groups=groups_train)
+            final_best_idx = int(clf.best_index_)
+
+            holdout_metrics = cast(
+                dict[str, float],
+                scoring_function(
+                    clf.best_estimator_,
+                    dataset.iloc[holdout_mask],
+                    targets[holdout_mask],
+                ),
+            )
+
+        finally:
+            rmtree(cache_dir)
 
     return {
         "outer_fold_table": outer_fold_rows,
