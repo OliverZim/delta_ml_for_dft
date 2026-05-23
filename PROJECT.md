@@ -37,7 +37,7 @@ The core codebase is located in `src/dft_delta_learning/` and relies on strict t
 - **`src/dft_delta_learning/dataset/`**: Scripts and pipelines for processing the raw XYZ/CSV data into SQLite databases (`molecules.db`) and Parquet formats, plus BitBirch clustering on ECFP4 fingerprints.
 - **`src/dft_delta_learning/featurizers/`**: Logic for converting raw molecular objects into ML-ready features (e.g., `molecules.py` for Coulomb matrices) and handling DataFrame columns (`column_masking.py`). Also includes `precomputed.py` for loading cached features from disk.
 - **`src/dft_delta_learning/pipeline/`**: Contains the factory logic (`factory.py`) and model definitions (`models.py`) to dynamically construct Scikit-Learn `Pipeline` objects based on the configuration.
-- **`src/dft_delta_learning/training/`**: Logic for nested cross-validation (`nested_cv.py`).
+- **`src/dft_delta_learning/training/`**: Logic for nested cross-validation (`nested_cv.py`). Includes a single-candidate shortcut that bypasses GridSearchCV when only one model is configured.
 - **`src/dft_delta_learning/evaluation/`**: Metrics and scoring helpers (`metrics.py`).
 - **`src/dft_delta_learning/splitting/`**: Alternative standalone clustering utilities.
 
@@ -55,7 +55,7 @@ The nested CV module (`src/dft_delta_learning/training/nested_cv.py`) is the pri
 - **Precomputed Feature Caching**: Molecular featurizers are computed once per unique featurizer config on the full dataset, saved to temporary parquet files, and loaded on-demand per fold via `PrecomputedFeatureSelector`. This avoids redundant DScribe computation across all CV splits.
 - **Holdout by Small Clusters**: Clusters with fewer than `holdout_cluster_min_size` molecules (default: 1000) are excluded from CV and used only for a final holdout evaluation.
 - **Output**: Per-fold outer metrics and selected configs, weighted summaries, inner CV summaries, and holdout metrics.
-- **Single-Candidate Shortcut**: If only one candidate is provided, inner CV is skipped and the candidate is used directly.
+- **Single-Candidate Shortcut**: When only one candidate model is provided, the inner CV loop (GridSearchCV) is bypassed entirely — the pipeline is evaluated directly via ``cross_validate``. This avoids ``inner_folds × outer_folds`` redundant fits (e.g., 15 wasted GridSearchCV runs for a 5×3 nested CV when there is nothing to compare). The returned dictionary shape is identical to the multi-candidate path, so downstream consumers are unaffected.
 
 **`configs/nested_cv_example.json`:**
 ```json
