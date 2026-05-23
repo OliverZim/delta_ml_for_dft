@@ -18,6 +18,7 @@ def metric_functions() -> dict[str, Any]:
 
     Returns:
         Mapping from metric name to callable.
+
     """
     return {
         "mae": mean_absolute_error,
@@ -41,6 +42,7 @@ def scorer(
 
     Returns:
         Mapping of metric name to value.
+
     """
     y_pred = np.asarray(estimator.predict(x_eval), dtype=float)
 
@@ -62,6 +64,7 @@ def delta_scorer(
 
     Returns:
         Mapping with ``delta_`` and ``target_`` metric prefixes.
+
     """
     delta_pred = np.asarray(estimator.predict(x_eval), dtype=float)
     y_reconstructed = x_eval["baseline"].to_numpy() + delta_pred
@@ -91,6 +94,7 @@ def get_metrics_from_cv_results(
 
     Returns:
         Flattened metrics dictionary with means, SEMs, and fold values.
+
     """
     results = defaultdict()
 

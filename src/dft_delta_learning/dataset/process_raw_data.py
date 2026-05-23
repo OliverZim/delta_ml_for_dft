@@ -2,10 +2,13 @@
 
 import os
 import zipfile
+from pathlib import Path
 
 import polars as pl
 from ase.db import connect
 from ase.io import read
+
+from dft_delta_learning.dataset.clustering import cluster
 
 # TODO: Make these configurable
 RAW_DATA_DIR = "raw_data"
@@ -17,6 +20,7 @@ def get_failed_indices() -> set[int]:
 
     Returns:
         Set of molecule indices to skip.
+
     """
     with open(f"{RAW_DATA_DIR}/failed_indices.dat", "r") as f:
         failed_indices = {int(line.strip()) for line in f}
@@ -48,13 +52,6 @@ def build_molecule_database() -> None:
             db.write(atoms, index=index)
 
 
-def compress_data() -> None:
-    """Convert raw CSV labels into a compressed parquet file."""
-    # compress the processed data and move it to the data directory
-    df = pl.read_csv(f"{RAW_DATA_DIR}/molecules_qm9.csv")
-    df.write_parquet(f"{PROCESSED_DATA_DIR}/atomization.parquet")
-
-
 def process_raw_data() -> None:
     """Run the full raw data processing pipeline."""
     # unzip all the data from the raw_data directory
@@ -66,9 +63,11 @@ def process_raw_data() -> None:
     print("Done building molecule database.")
     print("=" * 50)
 
-    print("Compressing atomization data")
-    compress_data()
-    print("Done compressing atomization data.")
+    print("Clustering and compressing atomization data")
+    df = pl.read_csv(f"{RAW_DATA_DIR}/molecules_qm9.csv")
+    df.write_parquet(f"{PROCESSED_DATA_DIR}/atomization.parquet")
+    cluster(df, target_dir=Path(PROCESSED_DATA_DIR))
+    print("Done clustering and compressing atomization data.")
 
 
 if __name__ == "__main__":

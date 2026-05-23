@@ -6,12 +6,16 @@ readme = "README.md"
 requires-python = ">=3.13"
 dependencies = [
     "ase>=3.28.0",
+    "bblean>=0.10.3",
     "deepchem>=2.8.0",
     "dscribe>=2.1.2",
+    "fastparquet>=2026.5.0",
     "ipywidgets>=8.1.8",
+    "matplotlib>=3.10.8",
     "nglview>=4.0.1",
     "pandas>=3.0.2",
     "polars>=1.39.3",
+    "pyarrow>=24.0.0",
     "pydantic-settings>=2.14.0",
     "rdkit>=2025.9.6",
     "rich>=15.0.0",
@@ -33,7 +37,10 @@ extend-select = ["I", "ANN001", "ANN002", "ANN003", "ANN201", "ANN202", "E501"]
 "*.ipynb" = ["ALL"]  # Ignore all lint rules for notebooks
 
 [tool.ty.src]
-exclude = ["**/*.ipynb"]
+exclude = [
+    "**/*.ipynb",
+    "scripts/qm9_valdes_analysis.py",
+]
 
 [dependency-groups]
 dev = [

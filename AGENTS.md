@@ -7,6 +7,8 @@ This file contains high-signal, repo-specific context to help agents avoid mista
 - **Documenting Experiments:** When you run new experiments or make significant changes, you MUST update `PROJECT.md`. In the Results section, refer to the specific experiment directory (in `experiments/`) containing the config/results, provide a quick summary, and list any interesting findings.
 - **Keeping Documentation Up-to-Date:** When adding or removing models, featurizers, or significant pipeline functionality, you MUST update the `Methods` and `Codebase Structure & Design Decisions` sections in `PROJECT.md` so that the available options are accurately documented.
   - **Scalable Kernel Methods:** When implementing new scalable kernel approximation methods (e.g., Nyström, Random Fourier Features), document their use cases in `PROJECT.md`. Ensure configurations are added to `pipeline/models.py` and builders in `pipeline/factory.py`.
+  - **Nested CV with Scaffold Splitting:** When implementing nested cross-validation for model selection, document the splitting logic (e.g., BitBirch clustering) and output schema in `PROJECT.md`. Add configurations to `config/nested_cv_*example.json` and runners in `training/nested_cv.py`.
+  - **Precomputed Feature Caching:** The nested CV module pre-computes molecular features once per unique featurizer config and caches them to temporary parquet files. This avoids redundant DScribe computation across CV splits.
 
 ## Literature Processing
 - **Reading PDFs:** Agents cannot natively read PDFs. Relevant research papers are located in the `literature/` directory.
@@ -36,3 +38,8 @@ Code quality is enforced strictly via `pre-commit`. Do not bypass these checks.
   - `data/`: Processed data artifacts (parquet, db, json).
   - `experiments/`: Experiment run outputs.
 - **Testing**: There are currently no automated test suites (e.g., `pytest`) in this repository. When generating tests, make sure to add the necessary testing frameworks first.
+- **Interaction Workflow**:
+  - **Plan Mode**: For complex tasks, agents will provide a detailed implementation plan before executing changes. Always review and approve the plan before proceeding.
+  - **Validation**: Agents will verify changes using linting (`ruff`), formatting (`ruff format`), and type checking (`ty check`) before considering tasks complete.
+- **Molecular Features are Pure Functions**: Coulomb matrix descriptors depend only on molecular geometry, not on training statistics. This means features can be safely pre-computed on the full dataset without data leakage.
+- **Pipeline Memory Removed**: The codebase previously used `joblib.Memory` for pipeline caching. This has been replaced with explicit pre-computed feature caching via `PrecomputedFeatureSelector` and temporary parquet files.
