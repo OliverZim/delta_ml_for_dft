@@ -3,25 +3,24 @@
         "molecules": "data/molecules.db",
         "labels": "data/atomization.parquet",
         "clusters": "data/clusters.parquet",
-        "target": "PBE0_TZP",
+        "target": "B3LYP(VWN5)_TZP",
         "baseline": null
     },
     "use_baseline_as_input": false,
     "use_delta_ml": false,
     "model": {
-        "name": "schnet",
-        "hidden_channels": 32,
-        "num_interactions": 2,
-        "cutoff": 5.0
+        "name": "gcn",
+        "input_dim": 8,
+        "hidden_channels": 128,
+        "num_layers": 3,
+        "dropout": 0.1
     },
     "training": {
-        "batch_size": 32,
-        "max_epochs": 2,
+        "batch_size": 128,
+        "max_epochs": 100,
         "lr": 0.001,
         "device": "cpu",
-        "patience": 5
+        "patience": 15
     },
-    "train_max_atoms": 10,
-    "random_state": 42,
-    "experiment_dir": "experiments/dl_size_split_smoke"
+    "experiment_dir": "experiments/dl_step4b_blyp_direct"
 }

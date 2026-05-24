@@ -6,7 +6,7 @@
     "target": "PBE0_TZP",
     "baseline": "PBE_DZP"
   },
-  "use_baseline_as_input": true,
+  "use_baseline_as_input": false,
   "use_delta_ml": true,
   "train_candidates": [
     {
@@ -19,5 +19,5 @@
   "holdout_cluster_min_size": 1000,
   "selection_metric": "mae",
   "random_state": 42,
-  "experiment_dir": "experiments/exp3_delta_with_baseline_input"
+  "experiment_dir": "experiments/step2g_pbe_dzp_to_pbe0"
 }

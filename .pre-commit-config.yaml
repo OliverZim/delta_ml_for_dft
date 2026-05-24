@@ -6,6 +6,7 @@ repos:
         entry: uvx ruff check --fix src
         language: system
         types: [python]
+        pass_filenames: false
         require_serial: true
 
       - id: ruff-format
@@ -13,13 +14,15 @@ repos:
         entry: uvx ruff format src
         language: system
         types: [python]
+        pass_filenames: false
         require_serial: true
 
       - id: ty
         name: enforce type hints
-        entry: uvx ty check src/
+        entry: uvx ty check src
         language: system
         types: [python]
+        pass_filenames: false
         require_serial: true
 
   - repo: https://github.com/pre-commit/pre-commit-hooks

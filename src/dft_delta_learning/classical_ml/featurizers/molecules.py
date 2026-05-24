@@ -8,6 +8,8 @@ from dscribe.descriptors import SOAP, CoulombMatrix
 from pydantic import BaseModel, Field
 from sklearn.base import BaseEstimator, TransformerMixin
 
+from dft_delta_learning.utils import get_available_cores
+
 MoleculeFeaturizerConfig = Annotated[
     Union[
         "CoulombEigenvalueConfig",
@@ -98,7 +100,7 @@ class CoulombEigenvalueFeaturizer(BaseEstimator, TransformerMixin):
             permutation="eigenspectrum",
             sparse=False,
         )
-        features = descriptor.create(molecules, n_jobs=1)
+        features = descriptor.create(molecules, n_jobs=get_available_cores())
         features = np.asarray(features, dtype=self.dtype)
         feature_df = pd.DataFrame(
             features,
@@ -184,7 +186,7 @@ class SOAPFeaturizer(BaseEstimator, TransformerMixin):
             sparse=False,
             average="outer",
         )
-        features = descriptor.create(molecules, n_jobs=1)
+        features = descriptor.create(molecules, n_jobs=get_available_cores())
         features = np.asarray(features, dtype=self.dtype)
         feature_df = pd.DataFrame(
             features,
@@ -258,7 +260,7 @@ class SortedCoulombMatrixFeaturizer(BaseEstimator, TransformerMixin):
             permutation="sorted_l2",
             sparse=False,
         )
-        features = descriptor.create(molecules, n_jobs=1)
+        features = descriptor.create(molecules, n_jobs=get_available_cores())
         features = np.asarray(features, dtype=self.dtype)
         feature_df = pd.DataFrame(
             features,

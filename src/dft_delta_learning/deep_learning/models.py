@@ -25,6 +25,10 @@ class SchNetConfig(BaseModel):
     max_num_neighbors: int = Field(
         default=32, description="Maximum number of neighbors per atom."
     )
+    use_baseline_as_input: bool = Field(
+        default=False,
+        description="Whether to concatenate baseline value as input feature.",
+    )
 
 
 class GCNConfig(BaseModel):
@@ -39,6 +43,10 @@ class GCNConfig(BaseModel):
     num_layers: int = Field(default=3, description="Number of GCN layers.")
     dropout: float = Field(
         default=0.1, description="Dropout probability between layers."
+    )
+    use_baseline_as_input: bool = Field(
+        default=False,
+        description="Whether to concatenate baseline value as input feature.",
     )
 
 
@@ -58,6 +66,10 @@ class GINEConfig(BaseModel):
     edge_dim: int = Field(
         default=8,
         description="Edge feature dimension (8 for default RDKit bond features).",
+    )
+    use_baseline_as_input: bool = Field(
+        default=False,
+        description="Whether to concatenate baseline value as input feature.",
     )
 
 

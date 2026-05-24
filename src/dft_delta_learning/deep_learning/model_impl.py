@@ -21,6 +21,7 @@ from torch_geometric.data import Data
 from torch_geometric.loader import DataLoader
 from torch_geometric.nn import GCNConv, GINEConv, global_add_pool
 from torch_geometric.nn.models import SchNet
+from tqdm import tqdm
 
 # ---------------------------------------------------------------------------
 # Shared constants and utilities
@@ -87,8 +88,10 @@ class SchNetModule(nn.Module):
         num_gaussians: int = 50,
         cutoff: float = 5.0,
         max_num_neighbors: int = 32,
+        use_baseline_as_input: bool = False,
     ) -> None:
         super().__init__()
+        self.use_baseline_as_input = use_baseline_as_input
         self.schnet = SchNet(
             hidden_channels=hidden_channels,
             num_filters=num_filters,
@@ -97,18 +100,28 @@ class SchNetModule(nn.Module):
             cutoff=cutoff,
             max_num_neighbors=max_num_neighbors,
         )
+        if use_baseline_as_input:
+            self.baseline_head = nn.Linear(2, 1)
 
     def forward(self, data: Data) -> torch.Tensor:
         """Forward pass.
 
         Args:
             data: PyG ``Data`` object with attributes ``z``, ``pos``,
-                and ``batch``.
+                ``batch``, and optionally ``y_baseline`` when
+                ``use_baseline_as_input`` is enabled.
 
         Returns:
             Predictions of shape ``(batch_size,)``.
         """
-        return self.schnet(data.z, data.pos, data.batch).squeeze(-1)
+        x = self.schnet(data.z, data.pos, data.batch)  # (batch_size, 1)
+        if self.use_baseline_as_input:
+            baseline = data.y_baseline  # shape (batch_size, 1) or (batch_size,)
+            if baseline.dim() == 1:
+                baseline = baseline.unsqueeze(-1)
+            x = torch.cat([x, baseline], dim=1)
+            x = self.baseline_head(x)
+        return x.squeeze(-1)
 
 
 class GCNRegressor(nn.Module):
@@ -124,14 +137,19 @@ class GCNRegressor(nn.Module):
         hidden_channels: int = 128,
         num_layers: int = 3,
         dropout: float = 0.1,
+        use_baseline_as_input: bool = False,
     ) -> None:
         super().__init__()
+        self.use_baseline_as_input = use_baseline_as_input
         self.input_proj = nn.Linear(input_dim, hidden_channels)
         self.convs = nn.ModuleList(
             [GCNConv(hidden_channels, hidden_channels) for _ in range(num_layers)]
         )
+        head_input_dim = (
+            hidden_channels + 1 if use_baseline_as_input else hidden_channels
+        )
         self.head = nn.Sequential(
-            nn.Linear(hidden_channels, hidden_channels),
+            nn.Linear(head_input_dim, hidden_channels),
             nn.ReLU(),
             nn.Dropout(dropout),
             nn.Linear(hidden_channels, 1),
@@ -142,7 +160,9 @@ class GCNRegressor(nn.Module):
         """Forward pass.
 
         Args:
-            data: PyG ``Data`` object with ``x``, ``edge_index``, ``batch``.
+            data: PyG ``Data`` object with ``x``, ``edge_index``, ``batch``,
+                and optionally ``y_baseline`` when
+                ``use_baseline_as_input`` is enabled.
 
         Returns:
             Predictions of shape ``(batch_size,)``.
@@ -154,6 +174,9 @@ class GCNRegressor(nn.Module):
             x = F.relu(x)
             x = F.dropout(x, p=self.dropout, training=self.training)
         x = global_add_pool(x, batch)
+        if self.use_baseline_as_input:
+            y_b = data.y_baseline  # shape (batch_size, 1)
+            x = torch.cat([x, y_b], dim=1)  # (batch_size, hidden_channels + 1)
         return self.head(x).squeeze(-1)
 
 
@@ -171,8 +194,10 @@ class GINERegressor(nn.Module):
         num_layers: int = 3,
         dropout: float = 0.1,
         edge_dim: int = 8,
+        use_baseline_as_input: bool = False,
     ) -> None:
         super().__init__()
+        self.use_baseline_as_input = use_baseline_as_input
         self.input_proj = nn.Linear(input_dim, hidden_channels)
         self.edge_encoder = nn.Linear(edge_dim, hidden_channels)
 
@@ -185,8 +210,11 @@ class GINERegressor(nn.Module):
             )
             self.convs.append(GINEConv(mlp))
 
+        head_input_dim = (
+            hidden_channels + 1 if use_baseline_as_input else hidden_channels
+        )
         self.head = nn.Sequential(
-            nn.Linear(hidden_channels, hidden_channels),
+            nn.Linear(head_input_dim, hidden_channels),
             nn.ReLU(),
             nn.Dropout(dropout),
             nn.Linear(hidden_channels, 1),
@@ -198,7 +226,8 @@ class GINERegressor(nn.Module):
 
         Args:
             data: PyG ``Data`` object with ``x``, ``edge_index``,
-                ``edge_attr``, ``batch``.
+                ``edge_attr``, ``batch``, and optionally ``y_baseline``
+                when ``use_baseline_as_input`` is enabled.
 
         Returns:
             Predictions of shape ``(batch_size,)``.
@@ -216,6 +245,9 @@ class GINERegressor(nn.Module):
             x = F.relu(x)
             x = F.dropout(x, p=self.dropout, training=self.training)
         x = global_add_pool(x, batch)
+        if self.use_baseline_as_input:
+            y_b = data.y_baseline  # shape (batch_size, 1)
+            x = torch.cat([x, y_b], dim=1)  # (batch_size, hidden_channels + 1)
         return self.head(x).squeeze(-1)
 
 
@@ -271,8 +303,9 @@ def _train_loop(
     best_state: dict[str, Any] | None = None
     epochs_no_improve = 0
     history: list[dict[str, float]] = []
+    pbar = tqdm(range(1, max_epochs + 1), desc="Training", unit="epoch")
 
-    for epoch in range(1, max_epochs + 1):
+    for epoch in pbar:
         # -- Training phase ---------------------------------------------------
         model.train()
         train_loss = 0.0
@@ -309,6 +342,14 @@ def _train_loop(
             epochs_no_improve = 0
         else:
             epochs_no_improve += 1
+
+        # Update progress bar
+        pbar.set_postfix(
+            train_loss=f"{avg_train_loss:.4f}",
+            val_mae=f"{val_mae:.4f}",
+            best_mae=f"{best_val_mae:.4f}",
+            patience=f"{epochs_no_improve}/{patience}",
+        )
 
         if epochs_no_improve >= patience:
             break
@@ -352,6 +393,7 @@ def train_schnet(
         num_gaussians=config.num_gaussians,
         cutoff=config.cutoff,
         max_num_neighbors=config.max_num_neighbors,
+        use_baseline_as_input=getattr(config, "use_baseline_as_input", False),
     ).to(device)
 
     optimizer = Adam(model.parameters(), lr=config.lr)
@@ -390,6 +432,7 @@ def train_gcn(
         hidden_channels=config.hidden_channels,
         num_layers=config.num_layers,
         dropout=getattr(config, "dropout", 0.1),
+        use_baseline_as_input=getattr(config, "use_baseline_as_input", False),
     ).to(device)
 
     optimizer = Adam(model.parameters(), lr=config.lr)
@@ -430,6 +473,7 @@ def train_gine(
         num_layers=config.num_layers,
         dropout=getattr(config, "dropout", 0.1),
         edge_dim=getattr(config, "edge_dim", 8),
+        use_baseline_as_input=getattr(config, "use_baseline_as_input", False),
     ).to(device)
 
     optimizer = Adam(model.parameters(), lr=config.lr)

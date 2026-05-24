@@ -211,6 +211,7 @@ def build_graph_dataset(
     indices: Sequence[int],
     target_array: np.ndarray,
     baseline_array: Optional[np.ndarray] = None,
+    baseline_col: str | None = None,
 ) -> list[Data]:
     """Build a list of PyG ``Data`` objects for graph-based models (GCN/GINE).
 
@@ -224,6 +225,9 @@ def build_graph_dataset(
         indices: Row indices into ``df`` for the desired subset.
         target_array: Array of regression targets (can be delta or direct).
         baseline_array: Optional array of baseline energy values.
+        baseline_col: Optional column name in ``df`` for the baseline value.
+            When provided, the baseline value is added as ``y_baseline``
+            on each ``Data`` object for use as a model input feature.
 
     Returns:
         List of ``Data`` objects.
@@ -264,6 +268,10 @@ def build_graph_dataset(
         else:
             data.reference_energy = torch.tensor([float(y_val)], dtype=torch.float32)
 
+        if baseline_col is not None:
+            baseline_val = df.iloc[idx][baseline_col]
+            data.y_baseline = torch.tensor([baseline_val], dtype=torch.float)
+
         data_list.append(data)
 
     return data_list
@@ -274,6 +282,7 @@ def build_schnet_dataset(
     indices: Sequence[int],
     target_array: np.ndarray,
     baseline_array: Optional[np.ndarray] = None,
+    baseline_col: str | None = None,
 ) -> list[Data]:
     """Build a list of PyG ``Data`` objects for the SchNet model.
 
@@ -285,6 +294,9 @@ def build_schnet_dataset(
         indices: Row indices into ``df`` for the desired subset.
         target_array: Array of regression targets (can be delta or direct).
         baseline_array: Optional array of baseline energy values.
+        baseline_col: Optional column name in ``df`` for the baseline value.
+            When provided, the baseline value is added as ``y_baseline``
+            on each ``Data`` object for use as a model input feature.
 
     Returns:
         List of ``Data`` objects.
@@ -311,6 +323,10 @@ def build_schnet_dataset(
             )
         else:
             data.reference_energy = torch.tensor([float(y_val)], dtype=torch.float32)
+
+        if baseline_col is not None:
+            baseline_val = df.iloc[idx][baseline_col]
+            data.y_baseline = torch.tensor([baseline_val], dtype=torch.float)
 
         data_list.append(data)
 
