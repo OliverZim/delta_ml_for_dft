@@ -22,6 +22,7 @@ from pydantic_settings import (
 )
 from sklearn.model_selection import train_test_split
 from sklearn.pipeline import Pipeline
+from sklearn.preprocessing import StandardScaler
 
 from dft_delta_learning.classical_ml.factory import (
     build_model,
@@ -183,6 +184,7 @@ def _build_pipeline(
                 "column_masking",
                 ColumnMaskingTransformer(columns_to_hide=columns_to_hide),
             ),
+            ("scaler", StandardScaler()),
             ("model", regressor),
         ]
     )

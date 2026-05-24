@@ -45,7 +45,7 @@ The core codebase is located in `src/dft_delta_learning/` and relies on strict t
 - **`src/dft_delta_learning/classical_ml/`**: Classical ML pipeline — featurizers (Coulomb matrices, SOAP), sklearn-based models (Ridge, KRR, RBFSampler, Nyström), and nested cross-validation. Includes a single-candidate shortcut that bypasses GridSearchCV when only one model is configured.
   - **`classical_ml/featurizers/`**: Molecule featurizers for classical ML.
   - **`classical_ml/models.py`**: Pydantic configs for sklearn models.
-  - **`classical_ml/factory.py`**: Pipeline construction (featurizer → model).
+  - **`classical_ml/factory.py`**: Pipeline construction (featurizer → column_masking → scaler → model) with built-in feature and target standardization.
   - **`classical_ml/training/nested_cv.py`**: Primary training entry point with GroupKFold CV.
   - **`classical_ml/training/size_split.py`**: Size-based generalization experiment.
 - **`src/dft_delta_learning/deep_learning/`**: Deep learning models — PyTorch/PyG implementations with single-run training.
@@ -54,6 +54,13 @@ The core codebase is located in `src/dft_delta_learning/` and relies on strict t
   - **`deep_learning/dataloader.py`**: Data conversion (SMILES→graph, ASE Atoms→PyG Data).
   - **`deep_learning/train.py`**: Single-run DL training with cluster-aware splitting.
   - **`deep_learning/size_split.py`**: Size-based generalization experiment for DL models.
+
+### Feature and Target Standardization
+Both feature and target values are standardized before model fitting to improve convergence and numerical stability:
+- **Feature standardization**: A :class:`~sklearn.preprocessing.StandardScaler` step is placed after ``column_masking`` in the sklearn :class:`~sklearn.pipeline.Pipeline`, standardizing all molecular feature columns to zero mean and unit variance.
+- **Target standardization**: :class:`~sklearn.compose.TransformedTargetRegressor` wraps each regressor with a :class:`~sklearn.preprocessing.StandardScaler` on the target, automatically inverse-transforming predictions back to the original energy scale during ``.predict()``.
+- **Implementation**: Standardization is applied in both ``factory.py`` (nested CV) and ``size_split.py`` (size-based splits). Feature scaling is added as a ``scaler`` step in the pipeline; target scaling is handled in :func:`build_model`, which wraps every regressor in a ``TransformedTargetRegressor`` uniformly — including the inner ``Pipeline`` objects used by RBFSampler and Nyström approximations.
+- **Cross-validation safety**: The target scaler is cloned and fit independently within each CV fold, preventing data leakage. Predictions are automatically inverse-transformed, so all evaluation metrics remain in the original target units.
 
 ### Scalable Kernel Approximation Methods
 For large datasets (N > 5000), standard Kernel Ridge Regression becomes computationally intractable due to O(N³) complexity. The following scalable approximation methods are available:
