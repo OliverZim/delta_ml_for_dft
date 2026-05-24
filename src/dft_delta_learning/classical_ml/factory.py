@@ -4,10 +4,12 @@ from pathlib import Path
 from typing import Any
 
 from sklearn.base import BaseEstimator
+from sklearn.compose import TransformedTargetRegressor
 from sklearn.kernel_approximation import Nystroem, RBFSampler
 from sklearn.kernel_ridge import KernelRidge
 from sklearn.linear_model import Ridge
 from sklearn.pipeline import Pipeline
+from sklearn.preprocessing import StandardScaler
 
 from dft_delta_learning.classical_ml.featurizers.column_masking import (
     ColumnMaskingTransformer,
@@ -67,19 +69,28 @@ def build_molecule_featurizer(
 def build_model(config: ModelConfig) -> BaseEstimator:
     """Build the regression model based on the configuration.
 
+    The returned estimator is wrapped in a
+    :class:`~sklearn.compose.TransformedTargetRegressor` with a
+    :class:`~sklearn.preprocessing.StandardScaler` so that targets are
+    standardised (zero mean, unit variance) before fitting and predictions
+    are automatically inverse-transformed back to the original scale.
+
     Args:
         config: Configuration settings for the regression model.
 
     Returns:
-        Configured scikit-learn regressor instance.
+        :class:`~sklearn.compose.TransformedTargetRegressor` wrapping the
+        configured regressor.
 
     """
     if isinstance(config, RidgeConfig):
-        return Ridge(alpha=config.alpha)
+        regressor = Ridge(alpha=config.alpha)
     elif isinstance(config, KernelRidgeConfig):
-        return KernelRidge(alpha=config.alpha, kernel="laplacian", gamma=config.gamma)
+        regressor = KernelRidge(
+            alpha=config.alpha, kernel="laplacian", gamma=config.gamma
+        )
     elif isinstance(config, RidgeWithRBFSamplerConfig):
-        return Pipeline(
+        regressor = Pipeline(
             [
                 (
                     "rbf_sampler",
@@ -93,7 +104,7 @@ def build_model(config: ModelConfig) -> BaseEstimator:
             ]
         )
     elif isinstance(config, KernelRidgeWithNystromConfig):
-        return Pipeline(
+        regressor = Pipeline(
             [
                 (
                     "nystrom",
@@ -109,6 +120,11 @@ def build_model(config: ModelConfig) -> BaseEstimator:
         )
     else:
         raise ValueError(f"Unknown model configuration type: {type(config)}")
+
+    return TransformedTargetRegressor(
+        regressor=regressor,
+        transformer=StandardScaler(),
+    )
 
 
 def build_pipeline(
@@ -141,6 +157,7 @@ def build_pipeline(
                 "column_masking",
                 ColumnMaskingTransformer(columns_to_hide=columns_to_hide),
             ),
+            ("scaler", StandardScaler()),
             ("model", "passthrough"),
         ],
     )
