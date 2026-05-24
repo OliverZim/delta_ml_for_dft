@@ -98,7 +98,7 @@ class CoulombEigenvalueFeaturizer(BaseEstimator, TransformerMixin):
             permutation="eigenspectrum",
             sparse=False,
         )
-        features = descriptor.create(molecules, n_jobs=2)
+        features = descriptor.create(molecules, n_jobs=1)
         features = np.asarray(features, dtype=self.dtype)
         feature_df = pd.DataFrame(
             features,
@@ -184,7 +184,7 @@ class SOAPFeaturizer(BaseEstimator, TransformerMixin):
             sparse=False,
             average="outer",
         )
-        features = descriptor.create(molecules, n_jobs=2)
+        features = descriptor.create(molecules, n_jobs=1)
         features = np.asarray(features, dtype=self.dtype)
         feature_df = pd.DataFrame(
             features,
@@ -258,7 +258,7 @@ class SortedCoulombMatrixFeaturizer(BaseEstimator, TransformerMixin):
             permutation="sorted_l2",
             sparse=False,
         )
-        features = descriptor.create(molecules, n_jobs=2)
+        features = descriptor.create(molecules, n_jobs=1)
         features = np.asarray(features, dtype=self.dtype)
         feature_df = pd.DataFrame(
             features,

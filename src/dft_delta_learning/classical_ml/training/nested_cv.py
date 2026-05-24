@@ -190,7 +190,7 @@ def run_nested_cv(config: NestedCVSettings) -> dict:
             param_grid=parameter_grid,
             cv=inner_cv,
             scoring=sklearn_scorer,
-            n_jobs=2,
+            n_jobs=1,
         )
 
         try:
