@@ -175,7 +175,7 @@ def _build_dataloaders(
     if len(indices) == 0:
         return None
     subset = [data[i] for i in indices]
-    return DataLoader(subset, batch_size=batch_size, shuffle=shuffle)
+    return DataLoader(subset, batch_size=batch_size, shuffle=shuffle, num_workers=4)
 
 
 def _predict_on_loader(

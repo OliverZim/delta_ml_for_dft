@@ -20,7 +20,11 @@ from dft_delta_learning.classical_ml.factory import (
 from dft_delta_learning.config import NestedCVSettings
 from dft_delta_learning.dataset.data import get_labels, prepare_dataset
 from dft_delta_learning.evaluation.metrics import delta_scorer, scorer
-from dft_delta_learning.utils import create_experiment_directory, save_metrics
+from dft_delta_learning.utils import (
+    create_experiment_directory,
+    get_available_cores,
+    save_metrics,
+)
 
 
 def _compute_feature_cache(
@@ -144,6 +148,7 @@ def run_nested_cv(config: NestedCVSettings) -> dict:
                 groups=groups_train,
                 cv=outer_cv,
                 scoring=sklearn_scorer,
+                n_jobs=get_available_cores(),
                 return_estimator=True,
             )
 
@@ -190,7 +195,7 @@ def run_nested_cv(config: NestedCVSettings) -> dict:
             param_grid=parameter_grid,
             cv=inner_cv,
             scoring=sklearn_scorer,
-            n_jobs=1,
+            n_jobs=get_available_cores(),
         )
 
         try:
@@ -201,6 +206,7 @@ def run_nested_cv(config: NestedCVSettings) -> dict:
                 groups=groups_train,
                 cv=outer_cv,
                 scoring=sklearn_scorer,
+                n_jobs=get_available_cores(),
                 return_estimator=True,
                 params={"groups": groups_train},
             )

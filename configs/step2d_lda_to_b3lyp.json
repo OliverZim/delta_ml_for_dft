@@ -1,0 +1,23 @@
+{
+  "data": {
+    "molecules": "data/molecules.db",
+    "labels": "data/atomization.parquet",
+    "clusters": "data/clusters.parquet",
+    "target": "B3LYP(VWN5)_TZP",
+    "baseline": "LDA(VWN)_TZP"
+  },
+  "use_baseline_as_input": false,
+  "use_delta_ml": true,
+  "train_candidates": [
+    {
+      "molecule_featurizer": {"name": "soap", "species": ["H", "C", "N", "O", "F"], "r_cut": 6.0, "n_max": 4, "l_max": 4},
+      "model": {"name": "ridge", "alpha": 1.0}
+    }
+  ],
+  "outer_folds": 5,
+  "inner_folds": 3,
+  "holdout_cluster_min_size": 1000,
+  "selection_metric": "mae",
+  "random_state": 42,
+  "experiment_dir": "experiments/step2d_lda_to_b3lyp"
+}

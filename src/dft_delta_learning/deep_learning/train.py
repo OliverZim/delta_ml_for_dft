@@ -33,7 +33,7 @@ from dft_delta_learning.deep_learning.model_impl import (
     train_schnet,
 )
 from dft_delta_learning.splitting.splitting import cluster_aware_split
-from dft_delta_learning.utils import create_experiment_directory
+from dft_delta_learning.utils import create_experiment_directory, get_device
 
 
 def _build_dataloaders(
@@ -56,7 +56,7 @@ def _build_dataloaders(
     if len(indices) == 0:
         return None
     subset = [data[i] for i in indices]
-    return DataLoader(subset, batch_size=batch_size, shuffle=shuffle)
+    return DataLoader(subset, batch_size=batch_size, shuffle=shuffle, num_workers=4)
 
 
 def _predict_on_loader(
@@ -115,7 +115,18 @@ def run_training(config: DLSettings) -> dict[str, Any]:
     # 4. Build model-specific dataset & dispatch
     # ------------------------------------------------------------------
     model_name = config.model.name
-    device = torch.device(config.training.device)
+    import os
+
+    env_device = os.environ.get("DFT_DL_DEVICE")
+    device_str = get_device(env_device)
+    device = torch.device(device_str)
+    if device_str != config.training.device:
+        print(
+            f"Using device '{device_str}' "
+            f"(override: env={env_device}, config={config.training.device})"
+        )
+
+    baseline_col = "baseline" if config.use_baseline_as_input else None
 
     if model_name in ("gcn", "gine"):
         data_list = build_graph_dataset(
@@ -123,6 +134,7 @@ def run_training(config: DLSettings) -> dict[str, Any]:
             list(range(len(dataset))),
             targets_norm,
             baseline_array,
+            baseline_col=baseline_col,
         )
     elif model_name == "schnet":
         data_list = build_schnet_dataset(
@@ -130,6 +142,7 @@ def run_training(config: DLSettings) -> dict[str, Any]:
             list(range(len(dataset))),
             targets_norm,
             baseline_array,
+            baseline_col=baseline_col,
         )
     else:
         raise ValueError(f"Unknown model name: {model_name!r}")
