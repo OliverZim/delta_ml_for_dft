@@ -32,3 +32,5 @@ experiments/
 !literature/.gitkeep
 
 .omo/
+
+cluster_scripts/
