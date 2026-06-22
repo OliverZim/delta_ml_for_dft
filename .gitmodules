@@ -1,0 +1,6 @@
+[submodule "delta-dft-poster"]
+	path = delta-dft-poster
+	url = git@gitlab.ethz.ch:ozimmerma/delta-dft-poster.git
+[submodule "delta-dft-report"]
+	path = delta-dft-report
+	url = git@gitlab.ethz.ch:ozimmerma/delta-dft-report.git
