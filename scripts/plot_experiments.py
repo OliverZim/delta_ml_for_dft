@@ -337,14 +337,14 @@ def plot_overview(df: pd.DataFrame, output_dir: str) -> str:
             label="H=... Holdout MAE (kcal/mol)",
         ),
     ]
-    fig.legend(
-        handles=legend_handles,
-        loc="lower center",
-        ncol=7,
-        fontsize=FONT_LEGEND,
-        framealpha=0.9,
-        bbox_to_anchor=(0.5, -0.08),
-    )
+    # fig.legend(
+    #     handles=legend_handles,
+    #     loc="lower center",
+    #     ncol=7,
+    #     fontsize=FONT_LEGEND,
+    #     framealpha=0.9,
+    #     bbox_to_anchor=(0.5, -0.08),
+    # )
 
     fig.suptitle(
         "Overview for all experiments based on classical ML", fontsize=FONT_SUPTITLE, y=0.98
